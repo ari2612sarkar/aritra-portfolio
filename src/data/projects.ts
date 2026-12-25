@@ -1,0 +1,795 @@
+/**
+ * Featured project case studies.
+ *
+ * VERIFICATION POLICY
+ * Every metric in this file was read out of the repository it describes, at the
+ * commit cloned on 25 Dec 2026. `metricsVerified` records where each number came
+ * from. `limitations` records what the repository does NOT demonstrate — these are
+ * deliberate and must not be removed to make a project look stronger.
+ *
+ * No project in this file claims users, customers, revenue or production traffic.
+ */
+
+export type CaseStudyMetric = {
+  label: string;
+  value: string;
+  note?: string;
+};
+
+export type Project = {
+  slug: string;
+  name: string;
+  tagline: string;
+  category: string;
+  period: string;
+  featured: boolean;
+  repo: string;
+  liveUrl?: string;
+  liveLabel?: string;
+  status: 'Prototype' | 'Working system' | 'Research build' | 'Hackathon build';
+  stack: string[];
+  /** 1. What problem it solves. */
+  problem: string;
+  /** 2. Why the problem matters. */
+  why: string;
+  /** 3. What was personally built. */
+  built: string[];
+  /** 4. System architecture, as an ASCII diagram from the repo or derived from source. */
+  architecture: { caption: string; diagram: string };
+  /** 6. Important implementation decisions. */
+  decisions: { title: string; body: string }[];
+  /** 7 + 8. Engineering challenges and how they were addressed. */
+  challenges: { challenge: string; resolution: string }[];
+  /** 9. Measured results. */
+  metrics: CaseStudyMetric[];
+  metricsVerified: string;
+  /** 10. What could be improved next. */
+  next: string[];
+  limitations: string[];
+};
+
+export const projects: Project[] = [
+  {
+    slug: 'tenderlens',
+    name: 'TenderLens',
+    tagline:
+      'Tells an MSME whether it can legally bid on a government tender — and shows the exact line on the exact page behind every answer.',
+    category: 'Agentic AI · Document Intelligence · AWS',
+    period: 'Oct 2026',
+    featured: true,
+    repo: 'https://github.com/ari2612sarkar/tenderlens',
+    liveUrl:
+      'https://partyrock.aws/u/soviet1991/OCmIbF0Qg/TenderLens-Lite%253A-Government-Bid-Eligibility-Checker',
+    liveLabel: 'TenderLens Lite (PartyRock)',
+    status: 'Working system',
+    stack: [
+      'Python 3.12',
+      'AWS Lambda',
+      'Step Functions',
+      'Amazon Bedrock',
+      'Claude',
+      'DynamoDB',
+      'S3',
+      'Textract',
+      'AWS CDK',
+      'React',
+      'TypeScript',
+      'Tailwind',
+    ],
+    problem:
+      'A government tender on GeM or CPPP is a 10–200 page bilingual PDF with the eligibility rules — turnover thresholds, similar-work experience, certifications, MSE and startup exemptions — buried in annexures and boilerplate. A small firm has to read all of it just to learn whether it is allowed to bid.',
+    why:
+      'India procures at very large scale through GeM and CPPP with explicit preferences for micro and small enterprises: EMD exemptions and relaxed turnover and experience criteria. Those preferences only help a firm that can find them. The practical outcome is that small firms skip tenders they could have won, or spend days preparing bids they were never eligible for.',
+    built: [
+      'The two-agent extraction layer on Amazon Bedrock: an eligibility agent that emits typed rules (`min_avg_turnover`, `similar_work`, `requires_cert`, MSE/startup exemptions) and a risk agent that finds clauses such as uncapped liquidated damages. Both run in parallel and every item must carry a verbatim quote and a page number.',
+      'The grounding verifier: code fuzzy-matches each quoted span against the page it cites (±1 page), requires any number in the quote to appear on that page, and re-parses amounts from the original text so "₹ 2.5 Crore" and "50 Lakh (s)" are cross-checked against the structured value.',
+      'The deterministic rule engine that produces the actual verdict — Indian financial-year arithmetic, MSE and startup exemptions, and similar-work thresholds (3×40%, 2×50%, 1×80% of estimated cost) — with unit tests over the decision core.',
+      'The AWS Step Functions pipeline, Lambda handlers and the single AWS CDK stack that provisions the whole system, plus the React + Vite + Tailwind front end.',
+    ],
+    architecture: {
+      caption: 'Serverless pipeline; the decision core is deterministic and separately testable.',
+      diagram: `Browser ── CloudFront ──┬── S3 (React app)
+                        └── /api/* ── API Gateway ── Lambda (api)
+                                                       │ start
+                                                       ▼
+   Step Functions: ExtractText ─► Parallel[EligibilityAgent, RiskAgent]
+                   ─► VerifyGrounding ─► EvaluateRules ─► Summarize ─► SaveReport
+                          │                     │
+                Textract (scanned)      Claude on Amazon Bedrock
+
+   S3 (tenders, page text) · DynamoDB (analyses, profiles, rate limits, TTL)`,
+    },
+    decisions: [
+      {
+        title: 'The model never says "eligible"',
+        body:
+          'The language model only extracts typed rules with citations. The verdict comes from a deterministic rule engine evaluating those rules against the company profile. This is the whole architecture in one sentence, and it is what makes the output defensible: the part that can hallucinate cannot decide, and the part that decides is unit-tested.',
+      },
+      {
+        title: 'Anything unverified can only ever produce "Check"',
+        body:
+          'If a quote fails to fuzzy-match its cited page, or a number in the quote is absent from that page, the rule is marked unverified. An unverified rule is structurally incapable of producing "eligible" or "ineligible" — it degrades to "Check", which asks the user to confirm against the tender. Failure is routed into a safe state instead of a confident guess.',
+      },
+      {
+        title: 'Amounts are re-parsed, not trusted',
+        body:
+          'Indian tender documents write money as "₹ 2.5 Crore", "50 Lakh (s)", "Rs. 25,00,000". A dedicated amount parser normalises these from the original page text and cross-checks against whatever the model emitted, so a unit error cannot silently move a threshold by two orders of magnitude.',
+      },
+      {
+        title: 'Each pipeline stage is a visible state',
+        body:
+          'Step Functions rather than one long Lambda: every stage has its own retries for throttling and transient Bedrock errors, and a catch-all marks the analysis failed with a readable reason instead of timing out silently.',
+      },
+    ],
+    challenges: [
+      {
+        challenge:
+          'A model asked for structured output from a 200-page bilingual PDF will occasionally invent a requirement that reads perfectly plausibly.',
+        resolution:
+          'Require a verbatim quote plus page number on every extracted item, then verify it in code against the extracted page text. Grounding is a separate pipeline stage with its own tests, so hallucinated requirements are caught mechanically rather than by review.',
+      },
+      {
+        challenge:
+          'Tool-based structured extraction still returns malformed or schema-violating payloads some of the time.',
+        resolution:
+          'A validation-and-repair round against the typed schema, plus a client-side refusal fallback, so a single bad generation does not fail the analysis.',
+      },
+      {
+        challenge:
+          'Eligibility arithmetic depends on Indian financial years and on exemption rules that interact — an MSE may be exempt from a turnover floor but not from a similar-work requirement.',
+        resolution:
+          'Financial-year handling and the exemption lattice were pulled into their own modules (`fy.py`, `evaluate.py`, `amounts.py`, `taxonomy.py`) with dedicated unit tests, so the interaction is specified in tests rather than implied by control flow.',
+      },
+      {
+        challenge: 'Many real tender pages are scans, so there is no text layer to quote from.',
+        resolution:
+          'Amazon Textract runs on pages where extraction finds no text, producing page text that the grounding stage can verify quotes against on the same terms as native pages.',
+      },
+    ],
+    metrics: [
+      { label: 'Decision-core tests', value: '65', note: 'pytest functions across 7 test modules' },
+      { label: 'Typed rule kinds', value: 'Eligibility + risk', note: 'turnover, similar-work, certification, exemptions' },
+      { label: 'Live sample tenders', value: '4', note: 'real GeM bid documents committed to the repo' },
+      { label: 'MSME schemes ingested', value: '6', note: 'PMEGP, CGTMSE, SISFS, Stand-Up India, ZED, PPP-MSE' },
+    ],
+    metricsVerified:
+      'Test count from `pytest` functions in backend/tests (7 files). Sample tenders and scheme sources counted from data/samples and data/schemes/sources in the repository.',
+    next: [
+      'Deploy the full AWS stack. `scripts/deploy.sh` and the CDK stack exist and the PartyRock Lite version is live, but the production serverless stack has not been deployed, so there are no end-to-end latency or cost figures yet.',
+      'Build a labelled evaluation set of tenders with known eligibility outcomes, to report extraction precision and recall rather than only the grounding guarantee.',
+      'Extend the rule taxonomy beyond GeM and CPPP to state procurement portals, which use different threshold conventions.',
+    ],
+    limitations: [
+      'The full AWS production stack is not deployed. The live link is the PartyRock "Lite" version built on Amazon Bedrock, not the Step Functions pipeline.',
+      'No labelled accuracy benchmark exists yet for the extraction agents. The current guarantee is grounding (every claim is traceable), not measured extraction accuracy.',
+      'Built for the AWS Builder Center "Zero to Shipped" (2026) challenge. Per the repository, the codebase was developed with Claude Code as the implementing agent.',
+    ],
+  },
+  {
+    slug: 'ragent',
+    name: 'RAGent',
+    tagline:
+      'An agentic conversational RAG system over PDFs that grades its own retrieval, refines when the evidence is weak, and refuses when the documents do not contain the answer.',
+    category: 'LLM Systems · Retrieval · Evaluation',
+    period: 'Jul 2026 — Aug 2026',
+    featured: true,
+    repo: 'https://github.com/ari2612sarkar/RAGent',
+    status: 'Working system',
+    stack: [
+      'Python 3.12',
+      'FastAPI',
+      'LangGraph',
+      'LangChain',
+      'FAISS',
+      'Sentence Transformers',
+      'Cross-Encoder',
+      'PyMuPDF',
+      'SQLite',
+      'Streamlit',
+    ],
+    problem:
+      'A naive RAG pipeline answers every question the same way: embed, retrieve top-k, generate. It cannot tell a follow-up from a new question, cannot tell "summarise this document" from "compare these two", and — most damagingly — cannot tell weak retrieval from good retrieval, so it answers confidently from irrelevant passages.',
+    why:
+      'The failure mode that matters in document QA is not a wrong answer, it is a confident wrong answer with a citation attached. A system that cannot recognise its own bad retrieval cannot refuse, and a system that cannot refuse cannot be trusted on documents where the answer genuinely is not present.',
+    built: [
+      'A LangGraph state machine that routes each request to one of four behaviours — QA, summarise, compare, clarify — and rewrites follow-up questions into standalone queries using per-session conversational memory held in a SQLite checkpointer.',
+      'A retrieval grading step: a cross-encoder scores retrieved passages against a threshold, and insufficient evidence triggers a bounded refinement loop that tries new query strategies before either answering or refusing.',
+      'A full evaluation harness — retrieval, routing, conversation and latency benchmarks — that writes timestamped JSON and Markdown results into the repository, so every number in the README is reproducible from committed artefacts.',
+      'The rebuild itself: the project started as a broken "production RAG" prototype with missing modules, LangChain 0.x APIs that no longer import, unused memory, mismatched metadata keys, and an index overwritten on every upload and reloaded on every query. It was rebuilt module by module.',
+    ],
+    architecture: {
+      caption: 'LangGraph state machine with self-grading retrieval and a bounded refinement loop.',
+      diagram: `START ──► analyze_query ──┬─ follow-up ──► rewrite_query ──┐
+                         └─ self-contained ─────────────────┴──► route
+                                                                  │
+            ┌────────────────┬──────────────┬─────────────────────┤
+            ▼                ▼              ▼                     ▼
+         retrieve        summarize       compare              clarify
+            │                │              │                     │
+            ▼                │              │                     │
+     grade_retrieval         │              │                     │
+       │          │          │              │                     │
+  sufficient   insufficient  │              │                     │
+       │          ▼          │              │                     │
+       │    refine_query ──► retrieve (bounded retries)           │
+       ▼                                                          │
+  generate_answer ────────────► finalize ◄────────────────────────┘ ──► END`,
+    },
+    decisions: [
+      {
+        title: 'Rerank the top 10, not the top 20',
+        body:
+          'The cross-encoder dominates retrieval cost at roughly 50 ms per query–passage pair on CPU. Reranking 20 candidates scored marginally better (Hit@1 0.583 vs 0.567, MRR 0.709 vs 0.700) for more than double the latency. Ten candidates was chosen as the default: on a 60-question set the quality difference is about one question, and p50 retrieval latency drops 53.8%.',
+      },
+      {
+        title: 'Comparison retrieves per document, not globally',
+        body:
+          'A single global top-5 covered both relevant papers in only 30% of the multi-document questions. So the `compare` route retrieves inside each document separately instead of trusting one global ranking — a routing decision taken directly from an evaluation result.',
+      },
+      {
+        title: 'The grading threshold sits in the middle of the stable region, not at the best point',
+        body:
+          'A threshold of −0.5 was chosen because the region −1.0 to −0.5 was optimal with both 10 and 20 rerank candidates, rather than tuning to the single best point of one sweep. A tuned cosine threshold grades as well on this set, but its usable window is narrow: moving it from 0.40 to 0.50 swings unanswerable rejection from 67% to 92%.',
+      },
+      {
+        title: 'Failed grading refines before it refuses',
+        body:
+          'An answerable question that fails grading is not refused immediately — it enters the bounded refinement loop first. Refusal is the terminal state after the system has tried and failed, not its first response to a low score.',
+      },
+    ],
+    challenges: [
+      {
+        challenge: 'Retrieval was slow and it was not obvious which stage was responsible.',
+        resolution:
+          'Per-stage timings showed the cross-encoder at ~98% of retrieval time (1,458 of 1,492 ms mean). Micro-benchmarks then ruled out thread count (best setting ≤10% faster), sequence truncation (pairs are ≤240 tokens against a 512 limit) and batching, isolating candidate count as the only real lever.',
+      },
+      {
+        challenge: 'Chunk size materially changes retrieval quality and there is no default worth trusting.',
+        resolution:
+          'An ablation measured dense Hit@5 at three sizes: 500 chars 0.817, 800 chars 0.850, 1200 chars 0.783. 800/120 became the default on measured evidence.',
+      },
+      {
+        challenge:
+          'Evaluating the LLM-based router exhausted Hugging Face free-tier credits mid-run on every provider tried.',
+        resolution:
+          'Recorded as unmeasured rather than estimated. Each run consumed ~7 credits before returning 402, and the remaining 17 of 24 calls fell back to rules — which would have made the LLM row a silent copy of the rules row. The README states this explicitly instead of reporting the number.',
+      },
+    ],
+    metrics: [
+      { label: 'Hit@1 reranked', value: '0.567', note: 'up from 0.533 dense-only, 60 questions' },
+      { label: 'MRR@10', value: '0.700', note: 'up from 0.672 dense-only' },
+      { label: 'Retrieval p50 latency', value: '−53.8%', note: '1,457.5 ms → 673.2 ms' },
+      { label: 'Retrieval p95 latency', value: '−55.1%', note: '2,050.4 ms → 920.0 ms' },
+      { label: 'Unanswerable rejected', value: '0.917', note: 'balanced accuracy 0.850 at threshold −0.5' },
+      { label: 'Router accuracy (rules)', value: '0.833', note: '24 requests, <1 ms added latency' },
+      { label: 'Test functions', value: '135', note: 'across 12 test modules' },
+    ],
+    metricsVerified:
+      'All figures read from the evaluation tables in the repository README and the committed result artefacts under evaluation/results (retrieval_20260925_023707_final, latency_retrieval_baseline/optimized_20260925, routing_20260925_022835). Test functions counted from the test suite.',
+    next: [
+      'Measure end-to-end latency including generation. Only the retrieval stage is benchmarked; the README is explicit that full-graph latency is not yet measured.',
+      'Measure retrieval quality with the LLM query rewrite enabled — currently unmeasured for underspecified follow-ups.',
+      'Run the 24-call LLM router evaluation on a paid provider so the LLM routing row can be reported honestly.',
+    ],
+    limitations: [
+      'End-to-end latency including Mistral generation is not measured; the −53.8% figure is the retrieval stage only.',
+      'The LLM router row is unmeasured because free-tier credits ran out mid-evaluation. The rules router is the default and the only measured one.',
+      'The evaluation set is 60 questions plus 12 unanswerable over a small PDF corpus — enough to make design decisions, not enough to be a benchmark.',
+    ],
+  },
+  {
+    slug: 'productiq',
+    name: 'ProductIQ',
+    tagline:
+      'A six-agent product-intelligence engine that goes from a metric anomaly to a root cause to a costed recommendation — with a SQL layer that cannot write.',
+    category: 'Multi-Agent Systems · Backend · Analytics',
+    period: 'Mar 2026 — Jun 2026',
+    featured: true,
+    repo: 'https://github.com/ari2612sarkar/ProductIQ',
+    status: 'Working system',
+    stack: [
+      'Python 3.11',
+      'FastAPI',
+      'LangGraph',
+      'SQLAlchemy',
+      'PostgreSQL',
+      'Redis',
+      'Qdrant',
+      'sqlglot',
+      'SciPy',
+      'StatsModels',
+      'Prometheus',
+      'Grafana',
+      'Docker',
+    ],
+    problem:
+      'A product team sees DAU drop 4% and then spends two days in SQL working out why. The data needed to answer it — events, experiments, feedback, payments — exists, but connecting "the metric moved" to "this is what changed and this is what to do" is manual every single time.',
+    why:
+      'The expensive part of product analytics is not computing the metric, it is the investigation after it moves. That work is repetitive and well-specified enough to be a system, but it requires giving an agent access to a production database — which is exactly where naive implementations become dangerous.',
+    built: [
+      'Six coordinating agents — SQL, feedback, experiment, root-cause, decision and an orchestrator — composed with LangGraph, so an anomaly flows from detection through investigation to a recommendation.',
+      'A SQL safety layer built on `sqlglot`: queries are parsed to an AST, checked against 18 forbidden keyword and schema patterns, limited on joins and subqueries, and grounded against a table allowlist before any execution on a read-only path.',
+      'A FastAPI service of 24 endpoints across 7 route modules (metrics, anomalies, SQL, investigations, feedback, experiments, health) over 16 SQLAlchemy entities.',
+      'Deterministic experiment statistics — proportion, mean and ratio tests via SciPy and StatsModels — so experiment readouts do not depend on a model, and a metrics pipeline computing DAU/WAU/MAU, retention and revenue snapshots.',
+      'Operational tooling: Prometheus and Grafana wiring, structured logging and tracing, health endpoints, Docker Compose services and a CI workflow.',
+    ],
+    architecture: {
+      caption: 'Anomaly → investigation → decision, with the SQL agent behind a validation gate.',
+      diagram: `Product Data ──► Metric Engine ──► Anomaly Detection ──► Investigation Agent
+                                                          │
+                      ┌───────────────────────────────────┤
+                      ▼                                   ▼
+                 SQL Agent ◄──► Feedback Agent ◄──► Experiment Agent
+                      │
+          ┌───────────┴───────────┐
+          │  sqlglot validator    │  parse → forbidden keywords (18)
+          │  read-only executor   │  → join/subquery limits → allowlist
+          └───────────┬───────────┘
+                      ▼
+               Root Cause Agent ──► Decision Agent ──► Recommendation`,
+    },
+    decisions: [
+      {
+        title: 'Validate the AST, not the string',
+        body:
+          'The query is parsed with `sqlglot` into an AST and the AST is walked to collect referenced tables and columns and to count joins and subqueries. String matching alone is defeated by comments and whitespace; AST analysis is what makes complexity limits and table grounding meaningful rather than cosmetic.',
+      },
+      {
+        title: 'Two layers of subquery defence',
+        body:
+          'Nested SELECTs are counted by regex *before* parsing as well as in the AST walk. The regex pass is deliberately crude so that it still fires on SQL malformed enough to fail the parser — a query that cannot be parsed cannot be analysed, so it must not be the only gate.',
+      },
+      {
+        title: 'Table allowlist warns, forbidden keywords block',
+        body:
+          'Writes, DDL, `pg_sleep`, `pg_catalog`, `information_schema`, `dblink` and large-object functions are hard errors. A table outside the allowed schema is a warning, not an error, because legitimate cross-schema reads exist. The severity split is deliberate: block what can mutate or exfiltrate, flag what is merely unusual.',
+      },
+      {
+        title: 'Experiment statistics are deterministic, not generated',
+        body:
+          'Proportion, mean and ratio tests run through SciPy and StatsModels. An LLM decides what to investigate and how to explain it; it never computes the significance of a result.',
+      },
+    ],
+    challenges: [
+      {
+        challenge:
+          'Giving an agent SQL access to an analytics database is the point of the project and also its main risk.',
+        resolution:
+          'Defence in depth rather than one check: AST parsing, 18 forbidden keyword and schema patterns matched on word boundaries, a pre-parse subquery guard, join and subquery complexity limits, a row cap of 10,000, a 30-second statement timeout, and execution on a read-only path. A dedicated test module covers the validator.',
+      },
+      {
+        challenge: 'Six agents sharing state can disagree about what the data says.',
+        resolution:
+          'An orchestrator owns the investigation state and the agents read from it, so the root-cause and decision agents reason over one shared view rather than re-querying independently.',
+      },
+      {
+        challenge:
+          'Realistic data volumes are needed for the metrics work to mean anything, but ingesting 110M events locally is impractical.',
+        resolution:
+          'Public datasets are used as the source (an e-commerce behaviour dataset of 110M+ events; the Upworthy Research Archive of 32,487 A/B tests with 538M assignments) and the ingestion script takes a `--sample` bound, defaulting to 100,000 events for a local run. The repository is explicit that it is a portfolio engineering project, not a production SaaS.',
+      },
+    ],
+    metrics: [
+      { label: 'FastAPI endpoints', value: '24', note: 'across 7 route modules' },
+      { label: 'SQLAlchemy entities', value: '16', note: 'counted by __tablename__ declarations' },
+      { label: 'SQL safety controls', value: '18', note: 'forbidden keyword and schema patterns' },
+      { label: 'Agents', value: '6', note: 'SQL, feedback, experiment, root-cause, decision, orchestrator' },
+      { label: 'Row cap / timeout', value: '10,000 / 30 s', note: 'enforced on every query' },
+      { label: 'Test functions', value: '22', note: 'across 4 test modules' },
+    ],
+    metricsVerified:
+      'Endpoints counted from @router decorators in api/routes (3+3+2+5+3+4+4 = 24, excluding 2 in main.py). Entities from 16 __tablename__ declarations in db/. Safety controls from the 18 comma-separated patterns in `sql_forbidden_keywords` in config/settings.py. Row cap and timeout from sql_max_rows and sql_query_timeout in the same file.',
+    next: [
+      'Report agent-level evaluation results. An `evaluation/` package exists with sql_eval, rag_eval, agent_eval and e2e_eval suites, but no result artefacts are committed, so there are no accuracy figures to publish.',
+      'Benchmark the full investigation path end to end on a known-cause dataset, to measure whether root-cause conclusions are actually correct rather than merely well-formed.',
+      'Run ingestion at full dataset scale to validate the metrics pipeline beyond the 100,000-event local sample.',
+    ],
+    limitations: [
+      'The 110M events, 32,487 experiments and 538M assignments are the sizes of the public source datasets, not volumes this system has processed. A local run ingests a bounded sample, 100,000 events by default.',
+      'The evaluation suites exist but no results are committed, so no agent accuracy is claimed.',
+      'Presented in its own README as an engineering portfolio project, not a production service. It has no users.',
+    ],
+  },
+  {
+    slug: 'forgegpt',
+    name: 'ForgeGPT',
+    tagline:
+      'A ~17M-parameter decoder-only language model written from scratch on a 4 GB GPU — no nn.Transformer, no pretrained weights, and a report that states what has not been measured.',
+    category: 'Deep Learning · Systems · From Scratch',
+    period: 'Sept 2025 — Jan 2026',
+    featured: true,
+    repo: 'https://github.com/ari2612sarkar/Forge_GPT',
+    status: 'Research build',
+    stack: ['Python 3.11', 'PyTorch', 'CUDA', 'AMP fp16', 'pytest', 'GGUF'],
+    problem:
+      'Calling a transformer API teaches you nothing about why it works. Byte-level BPE, RoPE, RMSNorm, SwiGLU, weight tying, gradient accumulation and quantisation are each a specific decision with a specific consequence, and those consequences are invisible when the implementation is a library import.',
+    why:
+      'Understanding the failure modes of the parts — that tying makes every embedding row receive gradient on every step, that gradient accumulation silently multiplies your effective learning rate if the loss scaling is wrong, that reporting a BPE per-token loss against a char-level baseline compares nothing — is the difference between using these systems and being able to debug them.',
+    built: [
+      'The core path by hand: byte-level BPE (pair counting, merging, priority-order encode), softmax and cross-entropy from log-sum-exp, RoPE with the interleaved-pair convention, causal multi-head attention, RMSNorm, SwiGLU, weight tying, the training loop, sampling and the serve-time decoding controls.',
+      'An architecture sized to the hardware: 8 layers, d_model 384, 6 heads, context 256, 8192 BPE vocab — ~17.3M parameters within a 4 GB VRAM budget using AMP fp16 and gradient accumulation.',
+      'A phase-gated test suite of 267 test functions across 10 modules, where each phase has acceptance tests that must pass before the next phase is implemented.',
+      'A running engineering report (`REPORT.md`) that records every decision with its reference, its consequence in the code, and — explicitly — which numbers do not exist yet.',
+      'INT8/INT4 quantisation, GGUF export, a latency and quality benchmark harness, and a local serving path with token streaming.',
+    ],
+    architecture: {
+      caption: 'Phase-gated build; each stage has acceptance tests that gate the next.',
+      diagram: `Phase 0  Scaffold + baseline floor   ──► bigram floor 2.4819 nats/char
+Phase 1  Byte-level BPE (by hand)    ──► 8192 vocab, 3.897 chars/token (held out)
+Phase 2  Math primitives (by hand)   ──► softmax · cross_entropy · RoPE
+Phase 3  Causal self-attention       ──► 17/17 tests green
+Phase 4  TransformerBlock            ──► RMSNorm + SwiGLU
+Phase 5  DecoderLM + weight tying    ──► n_layer 8 → 17.31M params
+Phase 6  Training loop               ──► AdamW · warmup+cosine · grad accum · AMP
+Phase 7  Quantize · GGUF · serve     ──► INT8/INT4 · KV cache · streaming
+
+        every phase: acceptance tests must pass before the next begins`,
+    },
+    decisions: [
+      {
+        title: 'Weight tying, and owning its consequence',
+        body:
+          'The output projection shares the embedding matrix — 3.1M parameters, ~23% of this model. It also means the shared tensor accumulates gradient from both paths, so every embedding row gets a gradient on every step even for token ids absent from the batch. A test pins exactly that: feed a batch using only ids < 10 and assert unused embedding rows still receive gradient.',
+      },
+      {
+        title: 'RoPE interleaved-pair, not the Llama split',
+        body:
+          'Rotary embeddings use the interleaved `(2i, 2i+1)` convention from Su et al. 2021 §3.4, not the Llama `(i, i+d/2)` split, and are applied to q and k only — never v — so attention scores depend only on the relative offset. A test asserts invariance under an equal positional shift.',
+      },
+      {
+        title: 'Decoupled weight decay on matrices only',
+        body:
+          'Following Loshchilov & Hutter 2017 Algorithm 2: L2-in-the-loss passes through Adam\'s 1/√v̂, so parameters with large historical gradients get decayed less. AdamW applies the decay outside the adaptive term. The code puts decay on `p.dim() >= 2` only — never on RMSNorm gains — and a test asserts every parameter appears in exactly one optimizer group exactly once, which `named_parameters()` gives you and walking `modules()` does not.',
+      },
+      {
+        title: 'The sharpest test is gradient accumulation equivalence',
+        body:
+          'Four micro-batches of 2 must produce the same gradient as one batch of 8, with lr 0 and clipping off. This pins the 1/N loss scaling. Without it the effective learning rate is silently 4× and the only symptom is an unexplained training plateau — a bug that looks like a hyperparameter problem forever.',
+      },
+    ],
+    challenges: [
+      {
+        challenge:
+          'A BPE per-token loss cannot be compared against a char-level bigram baseline, but that is exactly the comparison the project needs to make.',
+        resolution:
+          'Convert to bits-per-char on the same held-out split: `bpc = total_val_nats / (ln2 × total_val_chars)`. `TokenMeta` stores the exact character counts of both splits so the conversion uses measured values rather than an estimate, and the transformer must beat the bigram\'s 3.5806 bits/char on the same split.',
+      },
+      {
+        challenge:
+          'The corpus is far too small for the model to be compute-optimal, which would make any headline loss misleading.',
+        resolution:
+          'Compute the shortfall and print it at the top of every run. At 13.77M tied parameters, Chinchilla-optimal (Hoffmann et al. 2022, ~20 tokens/param) is 275,351,040 tokens against 223,780 available — a ~1230× shortfall. The conclusion recorded is that the project is data-limited, not compute-limited, so the defence of the held-out number is early stopping, not more steps.',
+      },
+      {
+        challenge: 'Training a 17M-parameter model within 4 GB of VRAM.',
+        resolution:
+          'Micro-batch 8 with gradient accumulation 4 at context 256 gives an effective batch of 8,192 tokens per step. Only `batch_size` costs VRAM — accumulation raises the effective batch for free, which is the first knob to reach for on an OOM, before gradient checkpointing.',
+      },
+    ],
+    metrics: [
+      { label: 'Parameters', value: '17.31M', note: 'n_layer 8, d_model 384, tied head' },
+      { label: 'VRAM budget', value: '4 GB', note: 'GTX 1650, AMP fp16' },
+      { label: 'Bigram floor to beat', value: '3.5806 bits/char', note: 'val loss 2.4819 nats/char' },
+      { label: 'BPE compression', value: '3.897 chars/token', note: 'held-out split, 8192 vocab' },
+      { label: 'Test functions', value: '267', note: 'across 10 modules, phase-gated' },
+      { label: 'Chinchilla shortfall', value: '≈1230×', note: '223,780 tokens vs 275.4M optimal' },
+    ],
+    metricsVerified:
+      'Parameter count and architecture from src/config.py (n_layer 8, d_model 384, d_head 64, vocab 8192) and the parameter table in REPORT.md. Baseline floor, BPE compression ratio and the Chinchilla table are measured results recorded in REPORT.md Phases 0, 1 and 6. Test functions counted from the test suite.',
+    next: [
+      'Complete the full training run. REPORT.md states no training run has been recorded, so there is no trained-model loss, perplexity, bits-per-char or peak-VRAM figure yet — the two slow acceptance tests exist and have not been run.',
+      'Publish INT8/INT4 quality and latency deltas once training produces a checkpoint to quantise.',
+      'Move to a larger corpus, which is the only way to close the data shortfall — at the cost of invalidating the Phase 1 compression number.',
+    ],
+    limitations: [
+      'No trained checkpoint, benchmark result or plot is committed. REPORT.md states explicitly that no full training run has happened, so no loss, perplexity, tokens/sec or quantisation quality figure is claimed here.',
+      'The corpus is TinyShakespeare, so generations continue in that style and are not instruction-following.',
+      '`enable_gradient_checkpointing` is deliberately left unimplemented, with the intended two-line approach documented in place.',
+    ],
+  },
+  {
+    slug: 'weather-aware-truck-routing',
+    name: 'Weather-Aware Truck Routing',
+    tagline:
+      'Compares truck routes by the weather forecast at the time the truck will actually be at each point — not the weather now.',
+    category: 'Full Stack · Geospatial · Decision Support',
+    period: 'Dec 2026',
+    featured: true,
+    repo: 'https://github.com/ari2612sarkar/Weather_Awareness_Truck_Routing_System',
+    status: 'Working system',
+    stack: [
+      'Python',
+      'Django',
+      'Django REST Framework',
+      'React',
+      'TypeScript',
+      'Vite',
+      'Leaflet',
+      'Valhalla',
+      'Open-Meteo',
+      'Redis',
+      'gunicorn',
+    ],
+    problem:
+      'A dispatcher choosing between truck routes can see the weather along each one right now. What matters is the weather at each point at the hour the truck will actually reach it — which, on a long haul, is a different forecast entirely.',
+    why:
+      'High winds are a load-dependent hazard: the same gust is a different risk to an empty trailer than to a loaded one. A route that looks clear at dispatch can put a truck into a wind corridor six hours later, and the information needed to see that is available but not aligned in time.',
+    built: [
+      'A Django + DRF backend that geocodes endpoints, requests up to three genuine truck-profile alternatives from Valhalla, places checkpoints every 10, 25 or 50 road miles along the actual road geometry, estimates arrival time at each, and fetches the hourly Open-Meteo forecast for that place at that hour.',
+      'A risk engine classifying wind, rain and snow against explicit thresholds, with load-weight wind rules applied on top, aggregating distance-weighted risk miles per route and ranking lexicographically so the safest route wins on High miles before anything else.',
+      'A React + TypeScript + Leaflet front end showing all routes, risk-coloured checkpoints with a details panel, and a corridor heatmap with a 0–48 hour slider where hour h is departure + h hours in the trip timezone.',
+      'Honest degradation throughout: missing provider data shows risk as Unknown, never Low; if Valhalla returns fewer than three alternatives the UI says how many came back; provider outages get an explicit retry state.',
+    ],
+    architecture: {
+      caption: 'All domain logic server-side; the client only presents. 49 hourly frames ship in one response.',
+      diagram: `React (Vite, static)                Django + DRF (gunicorn)
+  Trip form ──► API client ──POST──► RouteAnalysisView
+  Dashboard ◄──┐                      │ validation · throttling · error envelope
+  Leaflet map ◄┘                      ▼
+                                 RouteAnalysisService
+                                      ├─► OpenMeteoGeocoder   (Photon / Nominatim)
+                                      ├─► ValhallaRouteProvider (or OSRM)
+                                      ├─► Checkpoint sampler + ETA
+                                      ├─► OpenMeteoProvider    (hourly @ ETA)
+                                      ├─► Risk engine ──► Route ranker
+                                      └─► Heatmap builder ──► Presenter
+                                              │
+                                        Cache (memory / Redis)
+
+  No database: DATABASES = {}. Only provider responses are cached.`,
+    },
+    decisions: [
+      {
+        title: 'The forecast is matched to the ETA, not the departure',
+        body:
+          'Each checkpoint carries its own arrival estimate, and the hourly forecast is fetched for that place at that hour. This is the entire premise of the tool, and it is why checkpoints are placed on the real road geometry rather than on a straight line — a wrong position gives a wrong ETA, which gives the right forecast for the wrong moment.',
+      },
+      {
+        title: 'The client never classifies weather',
+        body:
+          'Risk levels, scores and colours all come from the backend. Moving the 48-hour slider makes no network request because all 49 hourly frames arrive in the single analysis response — the UI is a renderer, and there is exactly one implementation of the risk rules.',
+      },
+      {
+        title: 'Missing data is Unknown, never Low',
+        body:
+          'When a provider returns nothing for a checkpoint, the risk is reported as Unknown and the UI says so. Defaulting absent data to Low would make the safest-looking route the one with the least information — the exact inversion a safety tool must not have.',
+      },
+      {
+        title: 'Ranking is lexicographic, not a weighted score',
+        body:
+          'Routes are compared on High-risk miles first, then lower tiers. A single blended score would let a long stretch of Moderate outweigh a short stretch of High, which is not how a dispatcher makes that call. The ranking also produces a plain-language reason: "Route B has fewer High miles…".',
+      },
+    ],
+    challenges: [
+      {
+        challenge: 'A route is a polyline, not a sequence of weather-queryable points.',
+        resolution:
+          'A checkpoint sampler walks the returned road geometry at a chosen road-mile interval and computes a cumulative ETA at each point, so every weather query has both a real position on the road and a real arrival hour.',
+      },
+      {
+        challenge: 'Three external providers — geocoder, router, forecast — any of which can be slow or down.',
+        resolution:
+          'Every provider sits behind an interface with a cache (memory or Redis) and a defined failure state. Partial weather, provider outage with retry, forecast-horizon exceeded and not-found are all explicit UI states rather than a generic error.',
+      },
+      {
+        challenge: 'Timezones: a departure time, a 48-hour slider and hourly forecasts must all agree.',
+        resolution:
+          'Departure is taken in a chosen IANA timezone and slider hour h is rendered as an absolute time in the trip timezone, so the hour shown to the dispatcher is the hour the forecast was fetched for.',
+      },
+    ],
+    metrics: [
+      { label: 'Test functions', value: '104', note: 'across 14 test modules' },
+      { label: 'Route alternatives', value: 'up to 3', note: 'genuine Valhalla truck-profile routes' },
+      { label: 'Forecast horizon', value: '0–48 h', note: '49 hourly frames in one response' },
+      { label: 'Checkpoint intervals', value: '10 / 25 / 50 mi', note: 'on real road geometry' },
+      { label: 'Load weight range', value: '1–100,000 lb', note: 'drives the wind risk rules' },
+    ],
+    metricsVerified:
+      'Test functions counted from the backend test suite (14 modules). Route alternatives, forecast horizon, checkpoint intervals and load range from the feature specification in the repository README.',
+    next: [
+      'Add a real evaluation: replay historical trips against recorded forecasts and actual conditions to measure how often the recommended route was in fact the safer one.',
+      'Support multi-day hauls, which exceed the 48-hour forecast horizon the system currently refuses to extrapolate past.',
+      'Add driver hours-of-service breaks to the ETA model, since a mandated stop changes every downstream arrival time.',
+    ],
+    limitations: [
+      'Risk thresholds are explicit engineering rules, not a model fitted to accident data. The tool is decision support, and the repository states it never invents routes, weather or a recommendation.',
+      'No deployed public instance; it runs locally against live provider APIs.',
+      'Accuracy depends entirely on Valhalla and Open-Meteo; the system presents provider output and its own classification of it, nothing more.',
+    ],
+  },
+  {
+    slug: 'llm-inference-lab',
+    name: 'LLM Inference Lab',
+    tagline:
+      'An inference observatory for local LLMs: TTFT, TPOT and throughput on every request, SJF scheduling with three-tier backpressure, and a VRAM circuit breaker.',
+    category: 'LLM Infrastructure · Systems · Observability',
+    period: 'May 2026',
+    featured: true,
+    repo: 'https://github.com/ari2612sarkar/LLM_Inference_Lab',
+    status: 'Research build',
+    stack: ['Python 3.10+', 'FastAPI', 'SSE', 'Ollama', 'SQLite', 'nvidia-ml-py', 'Vanilla JS'],
+    problem:
+      'Running a local LLM is one command. Knowing how it behaves — time to first token, inter-token latency, what happens to both when eight requests arrive at once, and how close the GPU is to falling over — requires instrumentation that running it does not give you.',
+    why:
+      'Serving characteristics, not model quality, are what break a local deployment. A model that is comfortable alone will thrash under concurrency, and without per-request TTFT/TPOT and queue-depth data there is no way to tell whether a slowdown is the model, the scheduler or VRAM pressure.',
+    built: [
+      'An inference engine that streams from Ollama over SSE and stamps TTFT, TPOT and tokens/sec on every reply, with every run persisted to SQLite so measurements can be queried longitudinally rather than read off a console.',
+      'A shortest-job-first priority queue with three-tier backpressure — NORMAL → THROTTLING → SHEDDING — and a VRAM circuit breaker that sheds load before the GPU is exhausted rather than after.',
+      'A stress-test endpoint that fires N parallel requests and plots queue depth, VRAM and GPU utilisation over time, so concurrency behaviour is observable rather than inferred.',
+      'A VRAM simulator computing model footprint as P × (Q/8) × (1 + overhead) before pulling a model, plus GPU-tier presets so the codebase makes no assumption about the card it runs on.',
+      'A five-tab dashboard (Chat, Benchmark, Compare, Research Log, Stress Test) with live GPU charts, served from the same FastAPI app.',
+    ],
+    architecture: {
+      caption: 'Every request passes the scheduler and is measured; nothing leaves the machine.',
+      diagram: `Dashboard (Chat · Benchmark · Compare · Research Log · Stress Test)
+                          │ HTTP + SSE
+                          ▼
+┌─────────────────────── FastAPI (backend/main.py) ────────────────────────┐
+│  ┌─────────────────────┐        ┌──────────────────────┐                 │
+│  │ SJF scheduler       │        │ Persistent log       │                 │
+│  │  · priority queue   │        │  · inference_runs    │                 │
+│  │  · backpressure     │        │  · load_tests        │  SQLite         │
+│  │    NORMAL→THROTTLE  │        └──────────────────────┘                 │
+│  │    →SHEDDING        │                                                 │
+│  │  · VRAM breaker     │                                                 │
+│  └──────────┬──────────┘                                                 │
+│             ▼                                                            │
+│  ┌─────────────────────┐        ┌──────────────────────┐                 │
+│  │ Inference engine    │        │ GPU monitor          │                 │
+│  │  · streams Ollama   │        │  · nvidia-ml-py      │                 │
+│  │  · TTFT/TPOT/TPS    │        │  · nvidia-smi fallbk │                 │
+│  └──────────┬──────────┘        └──────────────────────┘                 │
+└─────────────┼────────────────────────────────────────────────────────────┘
+              ▼  localhost:11434
+          ┌────────┐
+          │ Ollama │  llama.cpp under the hood
+          └────────┘`,
+    },
+    decisions: [
+      {
+        title: 'Shortest-job-first, with backpressure as a state machine',
+        body:
+          'SJF minimises mean waiting time for mixed request sizes, which is the realistic local-serving case. Backpressure is three explicit tiers rather than a boolean, so the system throttles before it sheds and the dashboard can show which regime it is in.',
+      },
+      {
+        title: 'Shed on predicted VRAM, not on failure',
+        body:
+          'The VRAM simulator computes footprint as P × (Q/8) × (1 + overhead) ahead of time, so the circuit breaker can refuse a request that would exhaust memory instead of discovering it through an allocation failure mid-generation.',
+      },
+      {
+        title: 'Every run is persisted, because one run is not a measurement',
+        body:
+          'Inference runs and load tests go to SQLite, making the research log queryable. Comparing presets or scheduler settings across days is a SQL query rather than a rerun.',
+      },
+      {
+        title: 'No assumption about the GPU',
+        body:
+          'Built against a 4 GB GTX 1650, but the setup script detects the card and recommends a preset across seven VRAM tiers from CPU-only to 24 GB+. The constraint shaped the design without being hard-coded into it.',
+      },
+    ],
+    challenges: [
+      {
+        challenge: 'TTFT and TPOT are only meaningful if measured at the stream, not around the call.',
+        resolution:
+          'The engine instruments the SSE stream itself: TTFT at the first token event, TPOT across subsequent inter-token gaps. Wrapping the whole request would conflate queueing, prompt processing and generation into one number.',
+      },
+      {
+        challenge: 'Reading GPU state reliably across driver setups.',
+        resolution:
+          'nvidia-ml-py as the primary path with an `nvidia-smi` subprocess fallback, so the monitor degrades instead of disabling the dashboard on a machine where the bindings are unavailable.',
+      },
+    ],
+    metrics: [
+      { label: 'Per-request metrics', value: 'TTFT · TPOT · TPS', note: 'measured on the SSE stream' },
+      { label: 'Backpressure tiers', value: '3', note: 'NORMAL → THROTTLING → SHEDDING' },
+      { label: 'GPU presets', value: '7 tiers', note: 'CPU-only through 24 GB+' },
+      { label: 'Dashboard tabs', value: '5', note: 'Chat, Benchmark, Compare, Research Log, Stress Test' },
+    ],
+    metricsVerified:
+      'All figures read from the repository README feature list, the preset table, and docs/ARCHITECTURE.md. These describe implemented capability; the repository commits no benchmark result artefacts, so no throughput or latency numbers are claimed.',
+    next: [
+      'Commit benchmark result artefacts. The harness measures TTFT/TPOT/throughput but no results are in the repository, so no performance figures are published here.',
+      'Add an automated test suite — the repository currently has none.',
+      'Compare scheduler policies (SJF vs FIFO vs fair queueing) under identical load to quantify the scheduling choice rather than asserting it.',
+    ],
+    limitations: [
+      'No committed benchmark results and no test suite. This is an instrumentation platform whose own measurements are not yet published.',
+      'Entirely local by design: requires Ollama running on the same machine and does not serve remote traffic.',
+      'Built to test the research plan "Architecting an Adaptive LLM Inference System" on a 4 GB GTX 1650.',
+    ],
+  },
+  {
+    slug: 'f1-podium-predictor',
+    name: 'F1 Podium Predictor',
+    tagline:
+      'Predicts the top-three finishers of a Formula 1 Grand Prix from qualifying data, served as a Flask application.',
+    category: 'Machine Learning · Web Application',
+    period: 'Apr 2025 — Jun 2025',
+    featured: false,
+    repo: 'https://github.com/ari2612sarkar/F1_Predictive_Neural_Network_APP',
+    liveUrl: 'https://f1-podium-predictor.onrender.com',
+    liveLabel: 'Live app (Render)',
+    status: 'Working system',
+    stack: ['Python', 'TensorFlow/Keras', 'scikit-learn', 'Pandas', 'Flask', 'Gunicorn', 'Render'],
+    problem:
+      'Qualifying position is the strongest single signal for a Grand Prix result, but it is far from sufficient: driver form, constructor reliability and circuit characteristics all move the outcome. The question is how much of a podium result is predictable from pre-race information alone.',
+    why:
+      'It is a clean, honestly hard supervised problem with a real class imbalance — three podium places from twenty cars — which makes it a good test of whether a model has learned anything beyond "the pole-sitter usually finishes well".',
+    built: [
+      'A data pipeline over the Ergast F1 dataset — races, results, qualifying, drivers, constructors, lap times, pit stops and standings as CSV exports — cleaned into a single 2,169-row modelling table.',
+      'Engineered features beyond raw qualifying position: `driver_confidence`, `constructor_reliability`, and active-driver/active-constructor flags, with modelling focused on the 2022–2024 seasons.',
+      'A Keras binary classifier predicting top-three finish, with a scikit-learn ColumnTransformer preprocessor persisted alongside the model so inference applies exactly the training-time transform.',
+      'A Flask application with per-Grand-Prix qualifying CSVs for the 2025 season, deployed on Render.',
+    ],
+    architecture: {
+      caption: 'Ergast CSV exports → feature engineering → Keras classifier → Flask inference.',
+      diagram: `Ergast F1 CSV exports            Feature engineering
+  races · results                  · quali_pos
+  qualifying · drivers    ──────►   · driver_confidence        ──► cleaned_data.csv
+  constructors · standings          · constructor_reliability      (2,169 rows)
+  lap_times · pit_stops             · active_driver/constructor
+                                                │
+                                                ▼
+                            ColumnTransformer (scikit-learn)
+                                                │
+                                                ▼
+                                Keras binary classifier  ──► f1_top3_model.keras
+                                   top-3 finish: yes/no        preprocessor.joblib
+                                                │
+                                                ▼
+                        Flask app  ──►  2025 qualifying CSVs per GP
+                        (Gunicorn on Render)`,
+    },
+    decisions: [
+      {
+        title: 'Framed as binary top-3, not multi-class finishing position',
+        body:
+          'Predicting exact finishing order is a much harder problem with far less signal in pre-race data. Top-three-or-not is the question a podium prediction actually asks, and it gives a well-defined classification target.',
+      },
+      {
+        title: 'The preprocessor is persisted with the model',
+        body:
+          'The fitted ColumnTransformer is saved as `preprocessor.joblib` and loaded at inference. Re-fitting transforms at serve time is a classic source of silent train/serve skew, especially with categorical encoding of drivers and constructors.',
+      },
+      {
+        title: 'Modelling focused on 2022–2024',
+        body:
+          'The 2022 regulation change altered the competitive order substantially. Restricting the modelling window keeps the training distribution closer to the seasons being predicted, at the cost of a smaller dataset.',
+      },
+    ],
+    challenges: [
+      {
+        challenge: 'Only 3 of ~20 cars reach the podium, so accuracy alone can look good while the model is useless.',
+        resolution:
+          'Per-class precision and recall are reported rather than headline accuracy. The positive (podium) class reaches precision 0.9125 and recall 0.8588 — materially below the negative class at 0.9661/0.9799, which is the honest reading of the result.',
+      },
+      {
+        challenge: 'Qualifying position dominates, risking a model that has learned nothing else.',
+        resolution:
+          'Driver-confidence and constructor-reliability features were engineered to carry form and mechanical-risk signal independent of grid slot.',
+      },
+    ],
+    metrics: [
+      { label: 'Test accuracy', value: '0.9562', note: 'held-out set, 434 samples' },
+      { label: 'Podium-class precision', value: '0.9125', note: 'recall 0.8588, F1 0.8848, support 85' },
+      { label: 'Non-podium precision', value: '0.9661', note: 'recall 0.9799, F1 0.9730, support 349' },
+      { label: 'Macro F1', value: '0.9289', note: 'weighted F1 0.9557' },
+      { label: 'Dataset', value: '2,169 rows', note: 'cleaned modelling table' },
+    ],
+    metricsVerified:
+      'Read directly from the evaluation output committed in model/F1 Neural Network Model.ipynb: accuracy 0.956221, full per-class classification report, and confusion matrix [[342, 7], [12, 73]]. Row count verified as 2,169 data rows in model/cleaned_data.csv.',
+    next: [
+      'Add the XGBoost and hybrid-ensemble comparison. The current public repository contains the neural network only — no XGBoost model or ensemble is present in it.',
+      'Add FastF1 telemetry features. The repository uses Ergast CSV exports; FastF1 is not a dependency of it.',
+      'Validate on the 2025 season as results arrive, since the model was trained on 2022–2024.',
+    ],
+    limitations: [
+      'The verified held-out accuracy in this repository is 0.9562 for the neural network. A 0.9273 hybrid-model figure appears in the CV, but no XGBoost or hybrid model exists in the public repository, so that figure is not published here.',
+      'FastF1 telemetry is not used in this repository. The data is the Ergast CSV dataset.',
+      'A single held-out split, not cross-validated, on 434 test samples.',
+    ],
+  },
+];
+
+export const featuredProjects = projects.filter((p) => p.featured);
+export const getProject = (slug: string) => projects.find((p) => p.slug === slug);
