@@ -1,0 +1,224 @@
+@import 'tailwindcss';
+
+/* ============================================================
+   DESIGN TOKENS
+   Dark-first. A near-black charcoal ground, a single cyan-leaning
+   accent for structure, and a warm amber for emphasis only.
+   ============================================================ */
+@theme {
+  --font-sans: 'Inter Tight', 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --font-display: 'Instrument Serif', 'Inter Tight', ui-serif, Georgia, serif;
+
+  /* Ground */
+  --color-ink-950: #07080a;
+  --color-ink-900: #0b0d11;
+  --color-ink-850: #101319;
+  --color-ink-800: #161a22;
+  --color-ink-700: #1f242f;
+  --color-ink-600: #2b313d;
+  --color-ink-500: #3d4553;
+
+  /* Accent — restrained, used for structure and state */
+  --color-accent-400: #5eead4;
+  --color-accent-500: #2dd4bf;
+  --color-accent-600: #14b8a6;
+
+  /* Emphasis — used sparingly */
+  --color-ember-400: #fbbf24;
+  --color-ember-500: #f59e0b;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out-quint: cubic-bezier(0.83, 0, 0.17, 1);
+}
+
+/* ============================================================
+   THEME SURFACES
+   ============================================================ */
+:root {
+  color-scheme: dark;
+  --surface: #07080a;
+  --surface-raised: #0e1116;
+  --surface-overlay: rgba(16, 19, 25, 0.72);
+  --hairline: rgba(255, 255, 255, 0.07);
+  --hairline-strong: rgba(255, 255, 255, 0.14);
+  --text-primary: #f2f4f7;
+  --text-secondary: #a8b0bd;
+  --text-tertiary: #6b7484;
+  --accent: #2dd4bf;
+  --accent-soft: rgba(45, 212, 191, 0.1);
+  --grid-line: rgba(255, 255, 255, 0.028);
+  --glow: rgba(45, 212, 191, 0.14);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --surface: #fbfbfa;
+  --surface-raised: #ffffff;
+  --surface-overlay: rgba(255, 255, 255, 0.78);
+  --hairline: rgba(10, 12, 16, 0.09);
+  --hairline-strong: rgba(10, 12, 16, 0.18);
+  --text-primary: #0d1017;
+  --text-secondary: #4a5260;
+  --text-tertiary: #767f8d;
+  --accent: #0d9488;
+  --accent-soft: rgba(13, 148, 136, 0.08);
+  --grid-line: rgba(10, 12, 16, 0.035);
+  --glow: rgba(13, 148, 136, 0.1);
+}
+
+/* ============================================================
+   BASE
+   ============================================================ */
+@layer base {
+  * {
+    border-color: var(--hairline);
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--surface);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'ss01';
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+
+  ::selection {
+    background: var(--accent);
+    color: var(--surface);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  h1, h2, h3, h4 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Respect the user's motion preference everywhere. */
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* ============================================================
+   COMPONENT UTILITIES
+   ============================================================ */
+@layer utilities {
+  .text-primary { color: var(--text-primary); }
+  .text-secondary { color: var(--text-secondary); }
+  .text-tertiary { color: var(--text-tertiary); }
+  .text-accent { color: var(--accent); }
+  .bg-surface { background-color: var(--surface); }
+  .bg-raised { background-color: var(--surface-raised); }
+  .border-hairline { border-color: var(--hairline); }
+  .border-hairline-strong { border-color: var(--hairline-strong); }
+
+  /* Technical grid texture */
+  .grid-texture {
+    background-image:
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+    background-size: 64px 64px;
+  }
+
+  .grid-texture-fine {
+    background-image:
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+    background-size: 16px 16px;
+  }
+
+  /* Glass surface, used only where there is content behind it */
+  .glass {
+    background: var(--surface-overlay);
+    backdrop-filter: blur(16px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+  }
+
+  /* Monospace eyebrow label */
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--text-tertiary);
+  }
+
+  /* Editorial display type */
+  .display {
+    font-family: var(--font-sans);
+    font-weight: 500;
+    letter-spacing: -0.035em;
+    line-height: 0.95;
+  }
+
+  .serif-accent {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-style: italic;
+    letter-spacing: -0.02em;
+  }
+
+  /* Hairline rule used between editorial blocks */
+  .rule {
+    height: 1px;
+    background: linear-gradient(to right, var(--hairline-strong), transparent);
+  }
+
+  .shadow-depth {
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.16),
+      0 8px 24px -8px rgba(0, 0, 0, 0.4),
+      0 24px 48px -24px rgba(0, 0, 0, 0.5);
+  }
+
+  [data-theme='light'] .shadow-depth {
+    box-shadow:
+      0 1px 2px rgba(10, 12, 16, 0.05),
+      0 8px 24px -12px rgba(10, 12, 16, 0.1),
+      0 24px 48px -24px rgba(10, 12, 16, 0.12);
+  }
+
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+}
+
+/* Diagram blocks: monospace ASCII architecture */
+.diagram {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.6;
+  white-space: pre;
+  overflow-x: auto;
+  color: var(--text-secondary);
+  tab-size: 2;
+}
+
+@media (max-width: 640px) {
+  .diagram { font-size: 0.625rem; line-height: 1.5; }
+}
