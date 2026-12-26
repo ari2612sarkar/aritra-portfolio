@@ -8,7 +8,7 @@
  *    Its details come from direct confirmation by Aritra, who confirmed on
  *    26 Dec 2026 that the title to show is Software Engineering Intern. That
  *    matches the GitHub profile README (updated 19 Dec 2026).
- *    Location also confirmed by Aritra: Brisbane, worked remotely.
+ *    Aritra works remotely on Hubble, which is based in Berlin, Germany.
  *  - The IIT Kharagpur entry (June to July 2026) is not in that CV either. Its title,
  *    dates and figures were supplied by Aritra on 26 Dec 2026.
  *  - PR #385 is recorded as OPEN, not merged and not deployed. Do not upgrade this
@@ -38,9 +38,9 @@ export const experience: Experience[] = [
     period: 'Dec 2026 - Present',
     start: '2026-12-07',
     end: null,
-    location: 'Brisbane (Remote)',
+    location: 'Berlin, Germany (Remote)',
     summary:
-      'Backend and data-platform engineering on advertising-platform integrations: background job orchestration with atomic claiming, lease and heartbeat mechanisms, and idempotent ingestion.',
+      'Working on Hubble: backend and data-platform engineering for advertising-platform integrations. Covers background job orchestration with atomic claiming, leases and heartbeats, and idempotent ingestion.',
     highlights: [
       'Works on background job orchestration with atomic job claiming so concurrent workers never process the same job twice.',
       'Lease and heartbeat mechanisms to detect and reclaim jobs from workers that die mid-run.',

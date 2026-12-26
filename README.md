@@ -20,8 +20,7 @@ The content of this site is treated as data with provenance, not copy.
   `metricsVerified` field recording exactly where the number came from, and a `limitations` list
   recording what the repository does **not** demonstrate.
 - Where a source conflicts with another, the conflict is stated in the data file rather than
-  resolved silently. See the `titleNote` field on the Headline entry and the F1 case study's
-  limitations.
+  resolved silently. See the F1 case study's limitations.
 - No project claims users, customers, revenue, production traffic or business impact.
 
 If you fork this, replace the files in `src/data/`, where all content lives.
