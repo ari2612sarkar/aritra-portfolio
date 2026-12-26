@@ -1,32 +1,79 @@
-import { motion } from 'framer-motion';
+import { motion, useScroll, useTransform } from 'framer-motion';
+import { useRef } from 'react';
 import { ArrowDown, ArrowUpRight, Download } from 'lucide-react';
 import { GithubIcon, LinkedinIcon } from '@/components/BrandIcons';
-import { SignalLattice } from '@/components/SignalLattice';
+import { InferenceField } from '@/components/InferenceField';
 import { ButtonLink, Button } from '@/components/Button';
+import { Magnetic } from '@/components/Magnetic';
 import { focusAreas, profile } from '@/data/profile';
 import { heroLine, staggerContainer } from '@/lib/motion';
 import { asset, scrollToSection } from '@/lib/utils';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 export function Hero() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const reduced = useReducedMotion();
+
+  // The hero recedes as it leaves: content lifts and fades, the field falls
+  // behind it at a slower rate. Both are disabled under reduced motion.
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start start', 'end start'],
+  });
+  const contentY = useTransform(scrollYProgress, [0, 1], [0, reduced ? 0 : -70]);
+  const contentOpacity = useTransform(scrollYProgress, [0, 0.72], [1, reduced ? 1 : 0]);
+  const fieldY = useTransform(scrollYProgress, [0, 1], [0, reduced ? 0 : 120]);
+  const fieldOpacity = useTransform(scrollYProgress, [0, 0.9], [0.75, reduced ? 0.75 : 0]);
+
   return (
     <section
+      ref={sectionRef}
       id="hero"
       className="relative flex min-h-[100svh] items-center overflow-hidden pt-28 pb-28 sm:pt-32"
     >
       {/* Layered background: lattice, grid texture, radial falloff */}
-      <SignalLattice className="pointer-events-auto absolute inset-0 h-full w-full opacity-70" />
+      {/* The field occupies the right of the composition, where the type is
+          not: an asymmetric split of headline against a running system. On
+          small screens it spans the full width behind a heavier mask. */}
+      <motion.div
+        style={{ y: fieldY, opacity: fieldOpacity }}
+        className="pointer-events-auto absolute inset-y-0 right-0 left-0 lg:left-[42%]"
+      >
+        <InferenceField className="h-full w-full" />
+        <div
+          className="pointer-events-none absolute inset-0 lg:hidden"
+          style={{
+            background:
+              'linear-gradient(to right, var(--surface) 4%, color-mix(in srgb, var(--surface) 78%, transparent) 46%, color-mix(in srgb, var(--surface) 30%, transparent) 100%)',
+          }}
+          aria-hidden
+        />
+        <div
+          className="pointer-events-none absolute inset-0 hidden lg:block"
+          style={{
+            background:
+              'linear-gradient(to right, var(--surface) 0%, color-mix(in srgb, var(--surface) 45%, transparent) 22%, transparent 55%)',
+          }}
+          aria-hidden
+        />
+      </motion.div>
       <div className="grid-texture pointer-events-none absolute inset-0 opacity-60" aria-hidden />
       <div
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'radial-gradient(120% 80% at 50% 0%, transparent 20%, var(--surface) 78%)',
+            'radial-gradient(135% 105% at 55% 12%, transparent 34%, color-mix(in srgb, var(--surface) 70%, transparent) 70%, var(--surface) 96%)',
         }}
         aria-hidden
       />
 
       <div className="relative mx-auto w-full max-w-6xl px-5 sm:px-8">
-        <motion.div variants={staggerContainer(0.1)} initial="hidden" animate="visible">
+        <motion.div
+          style={{ y: contentY, opacity: contentOpacity }}
+          variants={staggerContainer(0.1)}
+          initial="hidden"
+          animate="visible"
+        >
           {/* Eyebrow */}
           <motion.div variants={heroLine} className="mb-7 flex flex-wrap items-center gap-x-3 gap-y-2">
             <span className="relative flex h-1.5 w-1.5">
@@ -78,21 +125,28 @@ export function Hero() {
 
           {/* Actions */}
           <motion.div variants={heroLine} className="mt-9 flex flex-wrap items-center gap-3">
-            <Button onClick={() => scrollToSection('projects')}>
-              View Projects
-              <ArrowUpRight size={15} aria-hidden />
-            </Button>
-            <Button variant="secondary" onClick={() => scrollToSection('experience')}>
-              Explore Experience
-            </Button>
-            <ButtonLink variant="secondary" href={asset(profile.resumePath)} download>
-              <Download size={15} aria-hidden />
-              Resume
-            </ButtonLink>
+            <Magnetic>
+              <Button onClick={() => scrollToSection('projects')}>
+                View Projects
+                <ArrowUpRight size={15} aria-hidden />
+              </Button>
+            </Magnetic>
+            <Magnetic>
+              <Button variant="secondary" onClick={() => scrollToSection('experience')}>
+                Explore Experience
+              </Button>
+            </Magnetic>
+            <Magnetic>
+              <ButtonLink variant="secondary" href={asset(profile.resumePath)} download>
+                <Download size={15} aria-hidden />
+                Resume
+              </ButtonLink>
+            </Magnetic>
 
             <span className="mx-1 hidden h-5 w-px bg-[color:var(--hairline-strong)] sm:block" aria-hidden />
 
             <div className="flex items-center gap-2">
+              <Magnetic>
               <a
                 href={profile.github}
                 target="_blank"
@@ -102,6 +156,8 @@ export function Hero() {
               >
                 <GithubIcon size={16} />
               </a>
+              </Magnetic>
+              <Magnetic>
               <a
                 href={profile.linkedin}
                 target="_blank"
@@ -111,6 +167,7 @@ export function Hero() {
               >
                 <LinkedinIcon size={16} />
               </a>
+              </Magnetic>
             </div>
           </motion.div>
         </motion.div>
@@ -123,6 +180,7 @@ export function Hero() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 1.6, duration: 0.8 }}
+        style={{ opacity: contentOpacity }}
         className="absolute bottom-6 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 text-tertiary transition-colors hover:text-accent sm:flex"
         aria-label="Scroll to About"
       >
