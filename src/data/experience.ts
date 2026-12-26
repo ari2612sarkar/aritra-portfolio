@@ -11,6 +11,9 @@
  *    Keep this entry in general technical terms.
  *  - The IIT Kharagpur entry (June to July 2026) is not in that CV either. Its title,
  *    dates and figures were supplied by Aritra on 26 Dec 2026.
+ *  - The IISc fellowship is in the CV as "SRFP 2025, ICER IISc Bengaluru". Its dates,
+ *    supervisor and bullets, and the Ministry of Defence guidance on PathX, were
+ *    supplied by Aritra on 26 Dec 2026.
  */
 
 export type Experience = {
@@ -22,6 +25,8 @@ export type Experience = {
   start: string;
   end: string | null;
   location?: string;
+  /** Who the work was guided by, shown as "Under the guidance of ...". */
+  guidance?: string;
   summary: string;
   highlights: string[];
   stack: string[];
@@ -90,6 +95,7 @@ export const experience: Experience[] = [
     start: '2026-05-01',
     end: '2026-08-31',
     location: 'Gurugram, Haryana',
+    guidance: 'the Ministry of Defence, New Delhi',
     summary:
       'Backend services for autonomous drone missions: MQTT telemetry, mission planning, fleet management and offline-verifiable mission authorisation.',
     highlights: [
@@ -117,6 +123,26 @@ export const experience: Experience[] = [
     ],
     stack: ['Python', 'LangGraph', 'PyMuPDF', 'Tesseract OCR', 'TATR'],
     source: 'CV',
+  },
+  {
+    id: 'iisc',
+    company: 'Interdisciplinary Centre for Energy Research (ICER), Indian Institute of Science (IISc)',
+    role: 'Summer Research Fellow',
+    period: 'May 2025 - July 2025',
+    start: '2025-05-01',
+    end: '2025-07-31',
+    location: 'Bengaluru, Karnataka',
+    guidance: 'Prof. Pramod Kumar, Professor & Chairperson, ICER, IISc',
+    summary:
+      'Modelling and simulation of transcritical CO₂-based thermal systems, including work on a cooling system for an Indian Navy application.',
+    highlights: [
+      'Contributed to modelling and simulation work involving a cooling system for an Indian Navy application.',
+      'Worked on transcritical CO₂-based thermal systems, using MATLAB, Simulink and Simscape for system modelling and analysis.',
+      'Developed and analysed dynamic models involving heat exchangers and control-system behaviour.',
+      'Gained research experience in thermal engineering, energy systems, system dynamics and control-oriented simulation.',
+    ],
+    stack: ['MATLAB', 'Simulink', 'Simscape'],
+    source: 'Direct confirmation',
   },
 ];
 

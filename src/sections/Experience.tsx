@@ -29,7 +29,7 @@ export function Experience() {
       id="experience"
       index="02"
       title="Experience"
-      lead="Five internships across backend, GenAI, research analytics and document systems. Open a role to see what I worked on."
+      lead="Five internships and a research fellowship, across backend, GenAI, document systems and energy research. Open a role to see what I worked on."
     >
       <motion.ol
         variants={staggerContainer(0.1)}
@@ -100,6 +100,9 @@ export function Experience() {
                     <MapPin size={11} aria-hidden />
                     {job.location}
                   </p>
+                )}
+                {job.guidance && (
+                  <p className="mt-1.5 text-[13px] text-tertiary">Under the guidance of {job.guidance}</p>
                 )}
                 <p className="mt-3 max-w-2xl text-sm leading-relaxed text-secondary">{job.summary}</p>
                 <span className="mt-3 inline-block font-mono text-[11px] text-tertiary transition-colors group-hover:text-accent">
