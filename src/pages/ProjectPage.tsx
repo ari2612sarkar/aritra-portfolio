@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { GithubIcon } from '@/components/BrandIcons';
 import { Tag } from '@/components/Tag';
+import { CountUp } from '@/components/CountUp';
 import { ButtonLink } from '@/components/Button';
 import { getProject, projects } from '@/data/projects';
 import { pageTransition, reveal, staggerContainer, staggerItem, viewportOnce } from '@/lib/motion';
@@ -133,7 +134,9 @@ export function ProjectPage() {
             {project.metrics.map((m) => (
               <motion.div key={m.label} variants={staggerItem} className="bg-[color:var(--surface)] p-6">
                 <dt className="font-mono text-[10px] uppercase tracking-wider text-tertiary">{m.label}</dt>
-                <dd className="mt-2.5 font-mono text-2xl font-medium tracking-tight text-accent">{m.value}</dd>
+                <dd className="mt-2.5 font-mono text-2xl font-medium tracking-tight text-accent">
+                  <CountUp value={m.value} />
+                </dd>
                 {m.note && <p className="mt-2 text-xs leading-relaxed text-tertiary">{m.note}</p>}
               </motion.div>
             ))}

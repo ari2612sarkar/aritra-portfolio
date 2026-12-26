@@ -1,23 +1,40 @@
-import { motion } from 'framer-motion';
+import { motion, useMotionTemplate, useMotionValue } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, ExternalLink } from 'lucide-react';
 import { GithubIcon } from '@/components/BrandIcons';
 import { Tag } from '@/components/Tag';
 import type { Project } from '@/data/projects';
 import { staggerItem } from '@/lib/motion';
+import { CountUp } from '@/components/CountUp';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 export function ProjectCard({ project, index }: { project: Project; index: number }) {
   const topMetrics = project.metrics.slice(0, 3);
+  const reduced = useReducedMotion();
+
+  // Spotlight follows the cursor across the card rather than sitting in a
+  // fixed spot, so the surface reads as lit from where you are pointing.
+  const mx = useMotionValue(50);
+  const my = useMotionValue(0);
+  const spotlight = useMotionTemplate`radial-gradient(42% 56% at ${mx}% ${my}%, var(--glow), transparent 72%)`;
+
+  const onMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (reduced) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    mx.set(((e.clientX - r.left) / r.width) * 100);
+    my.set(((e.clientY - r.top) / r.height) * 100);
+  };
 
   return (
     <motion.article
       variants={staggerItem}
+      onPointerMove={onMove}
       className="group relative flex flex-col overflow-hidden rounded-2xl border border-hairline bg-raised transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 hover:border-hairline-strong hover:shadow-depth"
     >
-      {/* Hover sheen */}
-      <span
+      {/* Cursor-tracked spotlight */}
+      <motion.span
         className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
-        style={{ background: 'radial-gradient(60% 50% at 50% 0%, var(--glow), transparent 70%)' }}
+        style={{ background: reduced ? undefined : spotlight }}
         aria-hidden
       />
 
@@ -52,7 +69,9 @@ export function ProjectCard({ project, index }: { project: Project; index: numbe
               <dt className="font-mono text-[9.5px] uppercase leading-tight tracking-wider text-tertiary">
                 {m.label}
               </dt>
-              <dd className="mt-1.5 font-mono text-sm font-medium text-accent">{m.value}</dd>
+              <dd className="mt-1.5 font-mono text-sm font-medium text-accent">
+                <CountUp value={m.value} />
+              </dd>
             </div>
           ))}
         </dl>

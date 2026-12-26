@@ -1,6 +1,7 @@
 import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { AnimatePresence } from 'framer-motion';
+import { AnimatePresence, MotionConfig } from 'framer-motion';
 import { Nav } from '@/components/Nav';
+import { ScrollProgress } from '@/components/ScrollProgress';
 import { Footer } from '@/components/Footer';
 import { HomePage } from '@/pages/HomePage';
 import { ProjectPage } from '@/pages/ProjectPage';
@@ -20,7 +21,13 @@ export default function App() {
   };
 
   return (
+    // reducedMotion="user" makes Motion drop transform and layout animations
+    // for visitors who ask for reduced motion, keeping only opacity. The CSS
+    // override in index.css cannot reach JS-driven inline styles, so this is
+    // what actually enforces the preference across the app.
+    <MotionConfig reducedMotion="user">
     <div className="relative min-h-screen bg-surface">
+      <ScrollProgress />
       <Nav theme={theme} onToggleTheme={toggle} onNavigate={handleNavigate} spy={onHome} />
       <AnimatePresence mode="wait">
         <Routes location={location} key={location.pathname}>
@@ -31,5 +38,6 @@ export default function App() {
       </AnimatePresence>
       <Footer />
     </div>
+    </MotionConfig>
   );
 }

@@ -5,9 +5,9 @@
  *  - Prometheus, PathX and RMgX entries (titles, dates, locations, bullet metrics)
  *    are transcribed from the CV PDF dated Dec 2026. Titles are the CV's exact wording.
  *  - Headline is not in that CV (the role began 7 Dec 2026, after it was written).
- *    Its details come from direct confirmation by Aritra. The GitHub profile README
- *    (updated 19 Dec 2026) describes the same role as "Software Engineering Intern at
- *    Headline" — see `titleNote`.
+ *    Its details come from direct confirmation by Aritra, who confirmed on
+ *    26 Dec 2026 that the title to show is Software Engineering Intern. That
+ *    matches the GitHub profile README (updated 19 Dec 2026).
  */
 
 export type Experience = {
@@ -29,9 +29,7 @@ export const experience: Experience[] = [
   {
     id: 'headline',
     company: 'Headline Marketing Agency',
-    role: 'Software Engineer',
-    titleNote:
-      'Aritra’s GitHub profile README (19 Dec 2026) describes this role as “Software Engineering Intern at Headline”.',
+    role: 'Software Engineering Intern',
     period: 'Dec 2026 — Present',
     start: '2026-12-07',
     end: null,

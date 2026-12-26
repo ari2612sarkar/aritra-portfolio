@@ -1,14 +1,26 @@
-import { useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { useRef, useState } from 'react';
+import { AnimatePresence, motion, useScroll, useSpring, useTransform } from 'framer-motion';
 import { Info, MapPin } from 'lucide-react';
 import { Section } from '@/components/Section';
 import { Tag } from '@/components/Tag';
 import { experience } from '@/data/experience';
 import { easeOutExpo, staggerContainer, staggerItem, viewportOnce } from '@/lib/motion';
 import { cx } from '@/lib/utils';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 export function Experience() {
   const [open, setOpen] = useState<string | null>(experience[0]?.id ?? null);
+  const listRef = useRef<HTMLOListElement>(null);
+  const reduced = useReducedMotion();
+
+  // The spine fills from the top as the list passes through the viewport, so
+  // the timeline reads as being traced rather than simply present.
+  const { scrollYProgress } = useScroll({
+    target: listRef,
+    offset: ['start 0.85', 'end 0.4'],
+  });
+  const raw = useSpring(scrollYProgress, { stiffness: 90, damping: 26, restDelta: 0.001 });
+  const spineScale = useTransform(raw, (v) => (reduced ? 1 : v));
 
   return (
     <Section
@@ -22,11 +34,17 @@ export function Experience() {
         initial="hidden"
         whileInView="visible"
         viewport={viewportOnce}
+        ref={listRef}
         className="relative"
       >
-        {/* Spine */}
+        {/* Spine: a static track with a filling accent line over it */}
         <div
-          className="absolute left-[7px] top-2 bottom-2 w-px bg-gradient-to-b from-[color:var(--accent)]/45 via-[color:var(--hairline-strong)] to-transparent sm:left-[9px]"
+          className="absolute left-[7px] top-2 bottom-2 w-px bg-[color:var(--hairline)] sm:left-[9px]"
+          aria-hidden
+        />
+        <motion.div
+          style={{ scaleY: spineScale }}
+          className="absolute left-[7px] top-2 bottom-2 w-px origin-top bg-gradient-to-b from-[color:var(--accent)] via-[color:var(--accent)]/45 to-transparent sm:left-[9px]"
           aria-hidden
         />
 

@@ -38,9 +38,19 @@ export const heroLine: Variants = {
 
 /** Page-level transition for routed project pages. */
 export const pageTransition: Variants = {
-  hidden: { opacity: 0, y: 12 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: easeOutExpo } },
-  exit: { opacity: 0, y: -8, transition: { duration: 0.25, ease: 'easeIn' } },
+  hidden: { opacity: 0, y: 18, filter: 'blur(6px)' },
+  visible: {
+    opacity: 1,
+    y: 0,
+    filter: 'blur(0px)',
+    transition: { duration: 0.6, ease: easeOutExpo },
+  },
+  exit: {
+    opacity: 0,
+    y: -14,
+    filter: 'blur(4px)',
+    transition: { duration: 0.3, ease: 'easeIn' },
+  },
 };
 
 /** Viewport config shared by scroll reveals. */
