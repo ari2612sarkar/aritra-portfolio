@@ -22,7 +22,7 @@ export const profile = {
   githubHandle: 'ari2612sarkar',
   linkedin: 'https://www.linkedin.com/in/aritra-sarkar-47a363296',
   resumePath: 'resume.pdf',
-  siteUrl: 'https://aritra-portfolio.onrender.com',
+  siteUrl: 'https://ari2612sarkar.github.io/aritra-portfolio',
 } as const;
 
 /** Focus areas shown under the hero. */

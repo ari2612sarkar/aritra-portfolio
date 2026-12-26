@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://aritra-portfolio.onrender.com/sitemap.xml
+Sitemap: https://ari2612sarkar.github.io/aritra-portfolio/sitemap.xml
