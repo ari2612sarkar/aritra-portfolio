@@ -8,7 +8,7 @@
  *    Its details come from direct confirmation by Aritra, who confirmed on
  *    26 Dec 2026 that the title to show is Software Engineering Intern. That
  *    matches the GitHub profile README (updated 19 Dec 2026).
- *    Location also confirmed by Aritra: Brisbane, worked remotely.
+ *    Keep this entry in general technical terms.
  *  - The IIT Kharagpur entry (June to July 2026) is not in that CV either. Its title,
  *    dates and figures were supplied by Aritra on 26 Dec 2026.
  */
@@ -36,7 +36,7 @@ export const experience: Experience[] = [
     period: 'Dec 2026 - Present',
     start: '2026-12-07',
     end: null,
-    location: 'Brisbane (Remote)',
+    location: 'Berlin, Germany (Remote)',
     summary:
       'Backend and data-platform engineering, covering background processing, data ingestion and integrations with platforms such as Amazon Ads.',
     highlights: [
