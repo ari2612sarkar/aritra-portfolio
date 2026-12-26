@@ -2,8 +2,10 @@ import { useRef, useState } from 'react';
 import { AnimatePresence, motion, useScroll, useSpring, useTransform } from 'framer-motion';
 import { Info, MapPin } from 'lucide-react';
 import { Section } from '@/components/Section';
+import { SideInterestCard } from '@/components/SideInterestCard';
 import { Tag } from '@/components/Tag';
 import { experience } from '@/data/experience';
+import { sideInterests } from '@/data/sideInterests';
 import { easeOutExpo, staggerContainer, staggerItem, viewportOnce } from '@/lib/motion';
 import { cx } from '@/lib/utils';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
@@ -27,7 +29,7 @@ export function Experience() {
       id="experience"
       index="02"
       title="Experience"
-      lead="Four roles across backend, GenAI and document systems. Titles, dates and figures below are transcribed from my CV; where a source conflicts, the conflict is noted rather than resolved silently."
+      lead="Four internships across backend, GenAI and document systems. Open a role to see what I worked on."
     >
       <motion.ol
         variants={staggerContainer(0.1)}
@@ -149,6 +151,12 @@ export function Experience() {
           );
         })}
       </motion.ol>
+
+      <div className="ml-8 space-y-4 sm:ml-12">
+        {sideInterests.map((item) => (
+          <SideInterestCard key={item.id} item={item} />
+        ))}
+      </div>
     </Section>
   );
 }
