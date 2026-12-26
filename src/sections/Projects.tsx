@@ -49,8 +49,8 @@ export function Projects() {
         viewport={viewportOnce}
         className="mt-10 text-sm text-tertiary"
       >
-        More work, in payments analytics, manuscript computer vision, trading research and waste
-        operations, is listed{' '}
+        More work, in manuscript computer vision, trading research and waste operations, is
+        listed{' '}
         <Link to="/#github" className="text-secondary underline decoration-[color:var(--hairline-strong)] underline-offset-4 transition-colors hover:text-accent">
           in the repository highlights
           <ArrowRight size={12} className="ml-1 inline" aria-hidden />
