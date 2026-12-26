@@ -14,6 +14,11 @@ const variants: Record<Variant, string> = {
   ghost: 'text-secondary hover:text-primary',
 };
 
+/** Button styling for elements this file does not render, such as router links. */
+export function buttonClass(variant: Variant = 'primary') {
+  return cx(base, variants[variant]);
+}
+
 type CommonProps = { variant?: Variant; className?: string; children: ReactNode };
 
 export function ButtonLink({

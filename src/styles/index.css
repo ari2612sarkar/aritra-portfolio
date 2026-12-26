@@ -19,12 +19,12 @@
   --color-ink-600: #2b313d;
   --color-ink-500: #3d4553;
 
-  /* Accent — restrained, used for structure and state */
+  /* Accent: restrained, used for structure and state */
   --color-accent-400: #5eead4;
   --color-accent-500: #2dd4bf;
   --color-accent-600: #14b8a6;
 
-  /* Emphasis — used sparingly */
+  /* Emphasis: used sparingly */
   --color-ember-400: #fbbf24;
   --color-ember-500: #f59e0b;
 

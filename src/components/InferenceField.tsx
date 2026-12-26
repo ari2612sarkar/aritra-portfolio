@@ -6,7 +6,7 @@ import { useReducedMotion } from '@/hooks/useReducedMotion';
  *
  * Deliberately NOT a random particle constellation. Nodes sit in columns, edges
  * only ever run forward to the next column, and activity enters at the left and
- * cascades rightward — the shape of an inference pass or a staged pipeline,
+ * cascades rightward: the shape of an inference pass or a staged pipeline,
  * which is what the work on this site actually is.
  *
  * Behaviour
@@ -129,7 +129,7 @@ export function InferenceField({ className }: { className?: string }) {
       nodes[i].act = 1;
       if (depth > cols) return;
       for (const e of outgoing(i)) {
-        // Fan out, but not down every edge — cascades should thin as they travel.
+        // Fan out, but not down every edge: cascades should thin as they travel.
         if (depth > 0 && Math.random() > 0.72) continue;
         pulses.push({ e, t: 0, speed: 0.016 + Math.random() * 0.014 });
       }

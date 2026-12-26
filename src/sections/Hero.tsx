@@ -87,7 +87,7 @@ export function Hero() {
             <span className="eyebrow">{profile.institution}</span>
           </motion.div>
 
-          {/* Headline — each line masked and risen independently */}
+          {/* Headline: each line masked and risen independently */}
           <h1 className="display text-[clamp(2.5rem,6.6vw,5.25rem)] text-primary">
             <span className="block overflow-hidden pb-[0.08em]">
               <motion.span variants={heroLine} className="block">
@@ -117,7 +117,7 @@ export function Hero() {
           >
             {focusAreas.map((area) => (
               <li key={area} className="flex items-center gap-2 font-mono text-[11px] text-tertiary">
-                <span className="h-px w-4 bg-[color:var(--accent)]/50" aria-hidden />
+                <span className="h-1 w-1 rounded-full bg-[color:var(--accent)]" aria-hidden />
                 {area}
               </li>
             ))}

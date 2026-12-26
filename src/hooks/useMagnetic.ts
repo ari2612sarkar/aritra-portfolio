@@ -4,7 +4,7 @@ import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 /**
  * Subtle magnetic pull toward the cursor. The element leans a few pixels
- * toward the pointer and springs back on leave — enough to feel responsive,
+ * toward the pointer and springs back on leave, enough to feel responsive,
  * not enough to make the target harder to click.
  */
 export function useMagnetic(strength = 0.22, max = 7) {

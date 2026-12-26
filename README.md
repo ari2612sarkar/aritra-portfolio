@@ -1,6 +1,6 @@
 # aritra-portfolio
 
-Personal engineering portfolio of **Aritra Sarkar** — AI & Backend Engineer, IIT Kharagpur.
+Personal engineering portfolio of **Aritra Sarkar**, AI & Backend Engineer, IIT Kharagpur.
 
 A dark-first, editorial portfolio with full technical case studies for seven projects. Built with
 React, Vite, TypeScript, Tailwind CSS and Motion. No backend, no tracking, no runtime data fetching.
@@ -24,7 +24,7 @@ The content of this site is treated as data with provenance, not copy.
   limitations.
 - No project claims users, customers, revenue, production traffic or business impact.
 
-If you fork this, replace the files in `src/data/` — that is where all content lives.
+If you fork this, replace the files in `src/data/`, where all content lives.
 
 ---
 
@@ -59,7 +59,7 @@ aritra-portfolio/
 │   │                          # SignalLattice (hero canvas), BrandIcons, Reveal
 │   ├── sections/              # Hero, About, Experience, Projects, Expertise,
 │   │                          # Approach, GithubActivity, Achievements, Contact
-│   ├── pages/                 # HomePage, ProjectPage (case study + 404)
+│   ├── pages/                 # HomePage, ProjectPage (case study), NotFoundPage (404)
 │   ├── data/                  # ALL CONTENT LIVES HERE
 │   │   ├── profile.ts         # identity, contact, philosophy
 │   │   ├── experience.ts      # roles, dates, verification notes

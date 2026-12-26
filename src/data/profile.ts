@@ -48,7 +48,7 @@ export const philosophy = [
   {
     title: 'Measure before optimising',
     body:
-      'In RAGent, per-stage timings showed the cross-encoder was ~98% of retrieval time. Micro-benchmarks ruled out thread count, truncation and batching before the real lever — candidate count — was found, which cut p50 retrieval latency 53.8% with effectively no retrieval quality loss.',
+      'In RAGent, per-stage timings showed the cross-encoder was ~98% of retrieval time. Micro-benchmarks ruled out thread count, truncation and batching before the real lever, candidate count, was found, which cut p50 retrieval latency 53.8% with effectively no retrieval quality loss.',
   },
   {
     title: 'Report the regime honestly',
