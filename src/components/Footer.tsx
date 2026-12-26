@@ -48,8 +48,7 @@ export function Footer() {
       </div>
       <div className="mx-auto w-full max-w-6xl px-5 pb-8 sm:px-8">
         <p className="font-mono text-[10px] leading-relaxed text-tertiary">
-          Built with React, Vite, TypeScript, Tailwind CSS and Motion. Every metric on this site was
-          read from the repository or CV it describes.
+          Built with React, Vite, TypeScript, Tailwind CSS and Motion. Project metrics were read from the repositories they describe.
         </p>
       </div>
     </footer>

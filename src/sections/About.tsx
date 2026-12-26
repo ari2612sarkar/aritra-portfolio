@@ -20,14 +20,14 @@ export function About() {
             I&apos;m a final-year {education.branch} student at{' '}
             <span className="text-primary">{profile.institutionFull}</span>, and I work across
             generative AI, backend engineering and data systems. Most of what I build sits at the
-            seam between a language model and a system that has to be correct — document
+            seam between a language model and a system that has to be correct: document
             intelligence, retrieval, agentic workflows, job orchestration.
           </p>
           <p>
             That seam is where the real engineering is. A model that extracts a requirement from a
             200-page tender is useful; a model that occasionally invents one and presents it
             identically is dangerous. So the pattern I keep arriving at is to let the model read and
-            let code decide — with grounding checks, typed schemas and a deterministic rule engine
+            let code decide, with grounding checks, typed schemas and a deterministic rule engine
             between the generation and the answer.
           </p>
           <p>
@@ -39,6 +39,7 @@ export function About() {
           </p>
           <p>
             Before that I built resume-parsing and evaluation systems at Prometheus Consulting,
+            a ranking platform for Indian electrical engineering departments at IIT Kharagpur,
             drone-mission backends with offline-verifiable authorisation at PathX, and
             document-processing pipelines at RMgX. Across all of it I care most about one thing:
             that a number in a README can be traced back to the run that produced it.

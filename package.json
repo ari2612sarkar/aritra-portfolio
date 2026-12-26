@@ -6,7 +6,7 @@
   "engines": {
     "node": ">=20.19"
   },
-  "description": "Personal engineering portfolio of Aritra Sarkar \u2014 AI & Backend Engineer, IIT Kharagpur.",
+  "description": "Personal engineering portfolio of Aritra Sarkar, AI & Backend Engineer, IIT Kharagpur.",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

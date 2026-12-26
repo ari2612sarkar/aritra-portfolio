@@ -29,7 +29,7 @@ export function Experience() {
       id="experience"
       index="02"
       title="Experience"
-      lead="Four internships across backend, GenAI and document systems. Open a role to see what I worked on."
+      lead="Five internships across backend, GenAI, research analytics and document systems. Open a role to see what I worked on."
     >
       <motion.ol
         variants={staggerContainer(0.1)}
@@ -103,7 +103,7 @@ export function Experience() {
                 )}
                 <p className="mt-3 max-w-2xl text-sm leading-relaxed text-secondary">{job.summary}</p>
                 <span className="mt-3 inline-block font-mono text-[11px] text-tertiary transition-colors group-hover:text-accent">
-                  {isOpen ? '— collapse' : '+ what I worked on'}
+                  {isOpen ? '× close' : '+ what I worked on'}
                 </span>
               </button>
 
@@ -121,7 +121,7 @@ export function Experience() {
                       <ul className="space-y-3">
                         {job.highlights.map((h, hi) => (
                           <li key={hi} className="flex gap-3 text-sm leading-relaxed text-secondary">
-                            <span className="mt-[9px] h-px w-3 shrink-0 bg-[color:var(--accent)]/60" aria-hidden />
+                            <span className="mt-[9px] h-1 w-1 shrink-0 rounded-full bg-[color:var(--accent)]" aria-hidden />
                             <span>{h}</span>
                           </li>
                         ))}

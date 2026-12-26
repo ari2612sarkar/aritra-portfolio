@@ -14,7 +14,7 @@ export function Projects() {
       id="projects"
       index="03"
       title="Selected Projects"
-      lead="Each has a full technical case study: the architecture, the decisions, the measured results — and what the repository does not demonstrate."
+      lead="Each has a full technical case study: the architecture, the decisions, the measured results, and what the repository does not demonstrate."
     >
       <motion.div
         variants={staggerContainer(0.08)}
@@ -49,8 +49,8 @@ export function Projects() {
         viewport={viewportOnce}
         className="mt-10 text-sm text-tertiary"
       >
-        More work — payments analytics, manuscript computer vision, trading research, waste
-        operations —{' '}
+        More work, in payments analytics, manuscript computer vision, trading research and waste
+        operations, is listed{' '}
         <Link to="/#github" className="text-secondary underline decoration-[color:var(--hairline-strong)] underline-offset-4 transition-colors hover:text-accent">
           in the repository highlights
           <ArrowRight size={12} className="ml-1 inline" aria-hidden />

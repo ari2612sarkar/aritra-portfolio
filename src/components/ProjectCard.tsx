@@ -43,7 +43,7 @@ export function ProjectCard({ project, index }: { project: Project; index: numbe
           <div className="min-w-0">
             <div className="flex items-center gap-2.5">
               <span className="eyebrow tabular-nums">{String(index + 1).padStart(2, '0')}</span>
-              <span className="h-px w-5 bg-[color:var(--hairline-strong)]" aria-hidden />
+              <span className="h-1 w-1 rounded-full bg-[color:var(--text-tertiary)]" aria-hidden />
               <span className="font-mono text-[10px] uppercase tracking-wider text-tertiary">
                 {project.status}
               </span>

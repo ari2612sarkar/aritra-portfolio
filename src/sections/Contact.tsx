@@ -58,7 +58,7 @@ export function Contact() {
                 <FileText size={18} aria-hidden />
               </span>
               <div>
-                <span className="eyebrow">08 — Resume</span>
+                <span className="eyebrow">08 / Resume</span>
                 <h2 className="mt-2 text-xl font-medium text-primary">Full CV, as a PDF</h2>
                 <p className="mt-1.5 max-w-md text-sm leading-relaxed text-secondary">
                   Education, all four roles, project summaries, technical skills and achievements.

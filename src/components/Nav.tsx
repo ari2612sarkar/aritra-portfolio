@@ -86,7 +86,7 @@ export function Nav({
             type="button"
             onClick={() => go('hero')}
             className="group flex items-baseline gap-2 font-mono text-sm tracking-tight text-primary"
-            aria-label="Aritra Sarkar — back to top"
+            aria-label="Aritra Sarkar, back to top"
           >
             <span className="text-accent">/</span>
             <span className="font-medium">aritra</span>

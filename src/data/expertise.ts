@@ -52,7 +52,7 @@ export const expertise: ExpertiseGroup[] = [
     id: 'ml',
     title: 'Machine Learning & Deep Learning',
     description:
-      'Supervised modelling with honest evaluation, transformer internals implemented from first principles, and computer-vision pipelines — with per-class metrics rather than headline accuracy.',
+      'Supervised modelling with honest evaluation, transformer internals implemented from first principles, and computer-vision pipelines, judged on per-class metrics rather than headline accuracy.',
     items: [
       'PyTorch · TensorFlow/Keras',
       'scikit-learn · XGBoost',
@@ -141,6 +141,6 @@ export const approach = [
     title: 'Product',
     principle: 'The failure states are the product.',
     body:
-      'Loading, empty, partial-data, provider-outage and not-found are designed explicitly, because the demo path is the easy part. Missing data is shown as unknown, never as the safest value — a tool that looks best when it knows least is worse than no tool.',
+      'Loading, empty, partial-data, provider-outage and not-found are designed explicitly, because the demo path is the easy part. Missing data is shown as unknown, never as the safest value. A tool that looks best when it knows least is worse than no tool.',
   },
 ] as const;

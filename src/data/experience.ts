@@ -1,7 +1,7 @@
 /**
  * Professional experience.
  *
- * VERIFICATION NOTES — read before editing:
+ * VERIFICATION NOTES, read before editing:
  *  - Prometheus, PathX and RMgX entries (titles, dates, locations, bullet metrics)
  *    are transcribed from the CV PDF dated Dec 2026. Titles are the CV's exact wording.
  *  - Headline is not in that CV (the role began 7 Dec 2026, after it was written).
@@ -9,6 +9,8 @@
  *    26 Dec 2026 that the title to show is Software Engineering Intern. That
  *    matches the GitHub profile README (updated 19 Dec 2026).
  *    Location also confirmed by Aritra: Brisbane, worked remotely.
+ *  - The IIT Kharagpur entry (June to July 2026) is not in that CV either. Its title,
+ *    dates and figures were supplied by Aritra on 26 Dec 2026.
  *  - PR #385 is recorded as OPEN, not merged and not deployed. Do not upgrade this
  *    wording without new evidence.
  */
@@ -33,7 +35,7 @@ export const experience: Experience[] = [
     id: 'headline',
     company: 'Headline Marketing Agency',
     role: 'Software Engineering Intern',
-    period: 'Dec 2026 — Present',
+    period: 'Dec 2026 - Present',
     start: '2026-12-07',
     end: null,
     location: 'Brisbane (Remote)',
@@ -44,7 +46,7 @@ export const experience: Experience[] = [
       'Lease and heartbeat mechanisms to detect and reclaim jobs from workers that die mid-run.',
       'Idempotent data ingestion, so a retried or replayed sync converges to the same state rather than double-counting.',
       'Advertising-platform integrations, including Amazon Ads change-history synchronisation.',
-      'Authored the Amazon Ads change-history synchronisation pull request (#385). As of 23 Dec 2026 it was open — not merged and not deployed.',
+      'Authored the Amazon Ads change-history synchronisation pull request (#385). As of 23 Dec 2026 it was open, not merged and not deployed.',
     ],
     stack: [
       'Python 3.14',
@@ -60,7 +62,7 @@ export const experience: Experience[] = [
     id: 'prometheus',
     company: 'Prometheus Consulting Services',
     role: 'GenAI Engineering Intern',
-    period: 'Sept 2026 — Nov 2026',
+    period: 'Sept 2026 - Nov 2026',
     start: '2026-09-01',
     end: '2026-11-30',
     location: 'Gurugram, Haryana',
@@ -75,10 +77,27 @@ export const experience: Experience[] = [
     source: 'CV',
   },
   {
+    id: 'iitkgp',
+    company: 'Dr. Ashish Hota, Department of Electrical Engineering, IIT Kharagpur',
+    role: 'Software Engineering Intern',
+    period: 'June 2026 - July 2026',
+    start: '2026-06-01',
+    end: '2026-07-31',
+    summary:
+      'A CSRankings-inspired platform that ranks 69 Indian electrical engineering departments by their published research.',
+    highlights: [
+      'Built a CSRankings-inspired platform ranking 69 Indian EE departments, with IIT Kharagpur ranked 5th, using Python, FastAPI, OpenAlex and Crossref.',
+      'Engineered publication attribution using faculty metadata and fractional authorship, quantifying research output across 13 EE areas.',
+      'Deployed institution and faculty research analytics with FastAPI and Vercel, so publications and research performance can be explored interactively.',
+    ],
+    stack: ['Python', 'FastAPI', 'OpenAlex', 'Crossref', 'Vercel'],
+    source: 'Direct confirmation',
+  },
+  {
     id: 'pathx',
     company: 'PathX Advanced Systems',
     role: 'Agentic AI and Backend Engineering Intern',
-    period: 'May 2026 — Aug 2026',
+    period: 'May 2026 - Aug 2026',
     start: '2026-05-01',
     end: '2026-08-31',
     location: 'Gurugram, Haryana',
@@ -96,7 +115,7 @@ export const experience: Experience[] = [
     id: 'rmgx',
     company: 'RMgX Technologies LLP',
     role: 'AI Intern',
-    period: 'Dec 2025 — Feb 2026',
+    period: 'Dec 2025 - Feb 2026',
     start: '2025-12-01',
     end: '2026-02-28',
     location: 'Gurugram, Haryana',
@@ -114,8 +133,8 @@ export const experience: Experience[] = [
 
 export const education = {
   institute: 'Indian Institute of Technology, Kharagpur',
-  degree: 'Bachelor of Technology (Hons.) — Electrical Engineering',
+  degree: 'Bachelor of Technology (Hons.), Electrical Engineering',
   branch: 'Instrumentation Engineering',
-  period: '2023 — 2027',
+  period: '2023 - 2027',
   expected: 'Expected July 2027',
 } as const;

@@ -1,7 +1,7 @@
 /**
  * Work kept outside the employment timeline.
  *
- * VERIFICATION NOTES — read before editing:
+ * VERIFICATION NOTES, read before editing:
  *  - Aritra asked on 26 Dec 2026 for Valivo AI to be shown as a side interest.
  *    It is not a role: do not add a title or dates, or move it to experience.ts.
  *  - The description paraphrases docs/submission/post.md and the README in the

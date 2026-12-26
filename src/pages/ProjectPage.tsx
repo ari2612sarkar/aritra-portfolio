@@ -16,6 +16,7 @@ import { Tag } from '@/components/Tag';
 import { CountUp } from '@/components/CountUp';
 import { ButtonLink } from '@/components/Button';
 import { getProject, projects } from '@/data/projects';
+import { NotFoundPage } from '@/pages/NotFoundPage';
 import { pageTransition, reveal, staggerContainer, staggerItem, viewportOnce } from '@/lib/motion';
 
 export function ProjectPage() {
@@ -29,30 +30,13 @@ export function ProjectPage() {
   useEffect(() => {
     if (!project) return;
     const prev = document.title;
-    document.title = `${project.name} — Case Study · Aritra Sarkar`;
+    document.title = `${project.name} Case Study · Aritra Sarkar`;
     return () => {
       document.title = prev;
     };
   }, [project]);
 
-  if (!project) {
-    return (
-      <main id="main" className="mx-auto flex min-h-[70svh] max-w-6xl flex-col justify-center px-5 sm:px-8">
-        <span className="eyebrow">404</span>
-        <h1 className="display mt-4 text-4xl text-primary sm:text-5xl">Project not found</h1>
-        <p className="mt-4 text-secondary">
-          No case study matches <code className="font-mono text-accent">{slug}</code>.
-        </p>
-        <Link
-          to="/"
-          className="mt-8 inline-flex w-fit items-center gap-2 font-mono text-sm text-accent underline underline-offset-4"
-        >
-          <ArrowLeft size={14} aria-hidden />
-          Back to portfolio
-        </Link>
-      </main>
-    );
-  }
+  if (!project) return <NotFoundPage />;
 
   const idx = projects.findIndex((p) => p.slug === project.slug);
   const next = projects[(idx + 1) % projects.length];
@@ -297,7 +281,7 @@ export function ProjectPage() {
             <ul className="space-y-3.5">
               {project.limitations.map((l, i) => (
                 <li key={i} className="flex gap-3 text-sm leading-relaxed text-secondary">
-                  <span className="mt-[9px] h-px w-3 shrink-0 bg-[color:var(--hairline-strong)]" aria-hidden />
+                  <span className="mt-[9px] h-1 w-1 shrink-0 rounded-full bg-[color:var(--text-tertiary)]" aria-hidden />
                   <span>{l}</span>
                 </li>
               ))}
