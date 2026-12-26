@@ -8,6 +8,7 @@
  *    Its details come from direct confirmation by Aritra, who confirmed on
  *    26 Dec 2026 that the title to show is Software Engineering Intern. That
  *    matches the GitHub profile README (updated 19 Dec 2026).
+ *    Location also confirmed by Aritra: Brisbane, worked remotely.
  *  - PR #385 is recorded as OPEN, not merged and not deployed. Do not upgrade this
  *    wording without new evidence.
  */
@@ -35,6 +36,7 @@ export const experience: Experience[] = [
     period: 'Dec 2026 — Present',
     start: '2026-12-07',
     end: null,
+    location: 'Brisbane (Remote)',
     summary:
       'Backend and data-platform engineering on advertising-platform integrations: background job orchestration with atomic claiming, lease and heartbeat mechanisms, and idempotent ingestion.',
     highlights: [
