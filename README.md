@@ -5,7 +5,7 @@ Personal engineering portfolio of **Aritra Sarkar** — AI & Backend Engineer, I
 A dark-first, editorial portfolio with full technical case studies for seven projects. Built with
 React, Vite, TypeScript, Tailwind CSS and Motion. No backend, no tracking, no runtime data fetching.
 
-**Live:** https://aritra-portfolio.onrender.com
+**Live:** https://ari2612sarkar.github.io/aritra-portfolio/
 
 ---
 
