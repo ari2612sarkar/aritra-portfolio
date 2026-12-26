@@ -81,6 +81,7 @@ export const repoHighlights: RepoHighlight[] = [
     description: 'Digital payments analytics: 41 SQL models covering reliability, cohorts and merchant growth.',
     language: 'SQL · Python',
     tests: 44,
+    caseStudy: 'paypulse',
   },
   {
     name: 'ManuVision',
@@ -106,7 +107,7 @@ export const repoHighlights: RepoHighlight[] = [
 /** Verifiable aggregate facts about the public GitHub account. */
 export const githubStats = [
   { label: 'Public repositories', value: '29' },
-  { label: 'Test functions in featured repos', value: '593' },
+  { label: 'Test functions in featured repos', value: '637' },
   { label: 'Primary languages', value: 'Python, TypeScript, SQL' },
-  { label: 'Featured case studies', value: '7' },
+  { label: 'Featured case studies', value: '8' },
 ] as const;

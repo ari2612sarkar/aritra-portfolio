@@ -699,6 +699,127 @@ Phase 7  Quantize · GGUF · serve     ──► INT8/INT4 · KV cache · stream
     ],
   },
   {
+    slug: 'paypulse',
+    name: 'PayPulse',
+    tagline:
+      'Payments analytics that separates real growth from reliability problems, with 40 documented SQL questions and a query explorer that cannot write.',
+    category: 'Payments Analytics · SQL · Data Quality',
+    period: 'Nov 2026',
+    featured: false,
+    repo: 'https://github.com/ari2612sarkar/PayPulse',
+    status: 'Working system',
+    stack: [
+      'Python 3.12',
+      'DuckDB',
+      'SQL',
+      'pandas',
+      'NumPy',
+      'FastAPI',
+      'sqlglot',
+      'React',
+      'TypeScript',
+      'Recharts',
+      'pytest',
+      'Playwright',
+    ],
+    problem:
+      'A payments team watching one total-volume chart cannot tell growth from a reliability problem, see which merchants have quietly stopped, or find the settlements nobody has paid. Each of those questions needs its own definition, its own denominator and its own time window.',
+    why:
+      'Payment metrics look simple and mislead easily. A failed attempt that succeeds on retry is a failure to the bank and a success to the customer, so a single success rate has to be wrong for one of them. A detector tuned on the wrong baseline reports growth as an anomaly and misses the outage.',
+    built: [
+      'A seeded generator for nine months of simulated payments (12,000 customers, 1,200 merchants, 122,841 attempts including linked retries), with a bank outage and a merchant decline planted in it so each analysis can be tested against a known answer.',
+      'A validation gate of 15 data-quality rules, including duplicate-payment detection and settlement reconciliation per merchant per day. Any invalid clean input aborts the build before it reaches DuckDB.',
+      'A SQL layer of 40 catalogued business questions over shared views for payment intents, cohorts, RFM scores, merchant lapse, settlement ageing and anomalies.',
+      'A read-only FastAPI service, a React investigation dashboard and a SQL explorer for ad-hoc questions.',
+    ],
+    architecture: {
+      caption: 'Seeded data, a validation gate, one SQL layer, and read-only access from there on.',
+      diagram: `Seeded generator ──► Raw CSV + SHA-256 manifest
+                            │
+                            ▼
+                 Validation (15 rules) ──► rejection reports
+                            │                invalid input aborts the build
+                            ▼
+                 DuckDB facts + dimensions ◄── public Pulse aggregates
+                            │                  (kept in a separate table)
+                            ▼
+                 SQL views + 40 catalogued queries
+                            │
+                            ▼
+                 FastAPI (read-only connection)
+                  │                     │
+                  ▼                     ▼
+          React dashboard        SQL explorer
+                                   parse with sqlglot
+                                   one SELECT only
+                                   table + function allowlist
+                                   1,000 rows · 3 s limit`,
+    },
+    decisions: [
+      {
+        title: 'Two success rates, each with its own denominator',
+        body:
+          'Per attempt, 91.36% of payments succeed. Per payment intent, 93.53% do, because retries recover 2,190 intents that failed first time. The first number describes the bank route and the second describes what the customer experienced, so both are published with their denominators instead of one being called "the" success rate.',
+      },
+      {
+        title: 'Anomaly baselines use a trailing median, not a mean',
+        body:
+          'An eleven-day incident drags a trailing mean towards itself until the incident looks normal. A median over up to 28 prior days for the same bank and time of day does not move, and the finer grain stops one bank in one evening window from being averaged away across all banks and all hours.',
+      },
+      {
+        title: 'The SQL explorer allows a list rather than blocking one',
+        body:
+          'Queries are parsed into a syntax tree, and only a single SELECT over documented tables and approved functions passes. It then runs on a DuckDB connection opened read-only with external file access switched off, so a query that got past the parser would still have nothing to write to and no files to read.',
+      },
+      {
+        title: 'An artefact is explained, not tuned away',
+        body:
+          'Cohort retention rises with age here, which a real payments business would not show. The cause is the generator: it spreads payments evenly and models no churn. Changing the generator to produce a nicer curve would have been fabricating the finding, so the dashboard states the cause above the chart and adds an indexed view for like-for-like comparison.',
+      },
+    ],
+    challenges: [
+      {
+        challenge:
+          'The merchant-decline analysis could not see the 40 merchants that had been planted as declining.',
+        resolution:
+          'Both comparison windows fell after those merchants had already stopped, so each read zero and all 40 were dropped, leaving 153 rows of noise. Detection now leads with days since last success and a three-month trend. It returns 41 merchants, and all 40 planted ones are among them.',
+      },
+      {
+        challenge:
+          'The anomaly detector flagged ordinary growth and missed the injected bank outage, peaking at z = 2.80 against its own threshold of 3.',
+        resolution:
+          'It was rebuilt on trailing medians with binomial standard errors, per bank and time of day. The outage now holds the top eight ranks with a peak z of 11.29, and a regression test asserts that the old method would still miss it.',
+      },
+      {
+        challenge:
+          'One dashboard page fires up to ten queries in parallel, and together they exhausted the shared memory budget.',
+        resolution:
+          'Analytical connections are now bounded by a semaphore with a wait timeout. Queries queue for a slot, and if none frees up in time the caller is asked to retry instead of hitting an out-of-memory failure.',
+      },
+    ],
+    metrics: [
+      { label: 'Simulated attempts', value: '122,841', note: 'synthetic data, January to September 2025' },
+      { label: 'SQL questions', value: '40', note: 'catalogued, documented and executable' },
+      { label: 'Validation rules', value: '15', note: 'invalid clean input aborts the build' },
+      { label: 'Planted decliners found', value: '40 of 40', note: '41 merchants flagged in total' },
+      { label: 'Incident peak z-score', value: '11.29', note: 'the earlier detector peaked at 2.80 and missed it' },
+      { label: 'Test functions', value: '44', note: '125 cases once parametrised' },
+    ],
+    metricsVerified:
+      'The dataset was rebuilt from the repository on 26 Dec 2026 and the backend suite was run: 125 cases passed. Attempts, the 40 lapsed merchants and the peak z-score were read from that build. The earlier detector figures come from docs/FINAL_CORRECTIONS.md and the README.',
+    next: [
+      'Bring in real observed payment data under verified terms, since the current findings only describe a simulation.',
+      'Model refunds, reversals and settlement fees, which the present volume figures leave out.',
+      'Add baselines that account for seasonality and holidays, then authentication and isolated SQL workers before any network deployment.',
+    ],
+    limitations: [
+      'All operational data is synthetic. The outage and the merchant decline were planted, so finding them shows the method works and says nothing about a real payments business.',
+      'It is a local, single-user application. It is not deployed and has no authentication.',
+      'The corrections above followed an audit committed to the repository as docs/CLAUDE_INDEPENDENT_AUDIT.md. That was an AI-assisted review, not a third-party human one.',
+      'An independent educational project. It is not affiliated with PhonePe; the optional public Pulse aggregates are kept apart from the simulated records.',
+    ],
+  },
+  {
     slug: 'f1-podium-predictor',
     name: 'F1 Podium Predictor',
     tagline:
