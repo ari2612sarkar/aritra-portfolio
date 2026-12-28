@@ -22,7 +22,7 @@ const SECTIONS = [
 ] as const;
 
 const iconButton =
-  'flex h-10 w-10 items-center justify-center rounded-full border border-hairline text-secondary transition-[color,border-color,transform] duration-300 hover:border-accent hover:text-accent active:scale-90';
+  'flex h-10 w-10 items-center justify-center rounded-full border border-hairline text-secondary transition-[color,border-color,scale] duration-300 hover:border-accent hover:text-accent active:scale-90';
 
 /** Reading progress, drawn along the header's lower edge. */
 function Progress() {
@@ -180,7 +180,7 @@ export function Nav({
             <a
               href={asset(profile.resumePath)}
               download=""
-              className="hidden h-10 items-center gap-2 rounded-full border border-hairline-strong px-4 text-small font-medium text-primary transition-[color,border-color,transform] duration-300 hover:border-accent hover:text-accent active:scale-95 sm:flex"
+              className="hidden h-10 items-center gap-2 rounded-full border border-hairline-strong px-4 text-small font-medium text-primary transition-[color,border-color,scale] duration-300 hover:border-accent hover:text-accent active:scale-95 sm:flex"
             >
               <Download size={15} aria-hidden />
               Resume

@@ -50,6 +50,9 @@ export function SceneView({ name, className }: { name: SceneName; className?: st
     <div ref={boxRef} className={cx('relative', className)} aria-hidden>
       <img
         src={asset(`scenes/${theme}/${name}.webp`)}
+        srcSet={`${asset(`scenes/${theme}/${name}-small.webp`)} 440w, ${asset(`scenes/${theme}/${name}.webp`)} 880w`}
+        // Under a live scene the still is only on screen for a moment, so the small one will do.
+        sizes={live ? '13rem' : '(min-width: 1024px) 36rem, 92vw'}
         alt=""
         width={880}
         height={550}

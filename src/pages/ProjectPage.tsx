@@ -8,6 +8,7 @@ import { buttonClass, ButtonLink } from '@/components/Button';
 import { CodeExcerpt } from '@/components/CodeExcerpt';
 import { Comparison } from '@/components/Comparison';
 import { CountUp } from '@/components/CountUp';
+import { Edge } from '@/components/Edge';
 import { Illustration } from '@/components/ProjectCard';
 import { ProjectImage } from '@/components/ProjectImage';
 import { Reveal } from '@/components/Reveal';
@@ -19,7 +20,7 @@ import { Tag } from '@/components/Tag';
 import { TransitionLink } from '@/components/TransitionLink';
 import { getProject, projects, type Project } from '@/data/projects';
 import { useScrollSpy } from '@/hooks/useScrollSpy';
-import { cx, pad2, trackPointer } from '@/lib/utils';
+import { cx, pad2 } from '@/lib/utils';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 
 type Chapter = { id: string; title: string; body: ReactNode };
@@ -373,9 +374,9 @@ function CaseStudy({ project }: { project: Project }) {
                   <TransitionLink
                     to={`/projects/${p.slug}`}
                     rel={back ? 'prev' : 'next'}
-                    onPointerMove={trackPointer}
                     className={cx('lift group flex h-full flex-col gap-8 p-6 sm:p-7', !back && 'sm:items-end sm:text-right')}
                   >
+                    <Edge />
                     <span className="flex items-center gap-2 text-small text-tertiary">
                       {back && <Arrow size={16} className="transition-transform duration-300 group-hover:-translate-x-1" aria-hidden />}
                       {label}

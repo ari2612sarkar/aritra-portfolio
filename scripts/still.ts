@@ -1,5 +1,5 @@
 import type { Theme } from '@/lib/theme';
-import { createRenderer, Kit } from '@/three/kit';
+import { createRenderer, Kit, Painter } from '@/three/kit';
 import { looks } from '@/three/look';
 import { Vignette, type SceneName } from '@/three/scenes';
 import { World } from '@/three/world';
@@ -11,7 +11,7 @@ export function still(
   { theme, width, height, time, split = 0, travel = 0 }: { theme: Theme; width: number; height: number; time: number; split?: number; travel?: number },
 ) {
   const world = name === 'world';
-  const renderer = createRenderer(canvas, { alpha: !world, antialias: true });
+  const renderer = createRenderer(canvas, { alpha: !world });
   renderer.setSize(width, height, false);
   const kit = new Kit(renderer, false, looks[theme]);
   kit.grain.value = 0;
@@ -21,5 +21,5 @@ export function still(
   kit.focus(view.camera, height);
   const step = 1 / 30;
   for (let t = world ? time - 3 : 0; t < time; t += step) view.frame(t, step);
-  renderer.render(view.scene, view.camera);
+  new Painter(renderer).paint(view.scene, view.camera, width, height, 4);
 }

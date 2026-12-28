@@ -2,7 +2,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { stop3D } from '@/lib/live3d';
 import { getTheme, onTheme } from '@/lib/theme';
-import { clamp01, createRenderer, damp, disposeTree, Kit, smooth } from '@/three/kit';
+import { clamp01, createRenderer, damp, disposeTree, Kit, Painter, smooth } from '@/three/kit';
 import { lite, loop } from '@/three/loop';
 import { looks } from '@/three/look';
 import { World } from '@/three/world';
@@ -11,6 +11,8 @@ gsap.registerPlugin(ScrollTrigger);
 
 /** Pixels drawn per frame at most, about a full HD screen, however large the window is. */
 const PIXELS = 2.3e6;
+/** Once every group is in its card, only soft, distant shapes are left, and they need less resolution. */
+const DISTANT = 0.6;
 
 /** Position in the page from layout alone, so running transforms do not shift it. */
 function layoutBox(el: HTMLElement) {
@@ -28,8 +30,8 @@ function layoutBox(el: HTMLElement) {
  * position drives it, and the page itself scrolls normally throughout.
  */
 export function mountStage(root: HTMLElement, canvas: HTMLCanvasElement, onReady: () => void) {
-  // Dense screens hide jagged edges by themselves; only the others pay for antialiasing.
-  const renderer = createRenderer(canvas, { alpha: false, antialias: !lite && window.devicePixelRatio < 1.5 });
+  const renderer = createRenderer(canvas, { alpha: false });
+  const painter = new Painter(renderer);
   const kit = new Kit(renderer, lite);
   const world = new World(kit, lite ? 1000 : 3600);
   const docks = [...root.querySelectorAll<HTMLElement>('[data-dock]')];
@@ -39,6 +41,8 @@ export function mountStage(root: HTMLElement, canvas: HTMLCanvasElement, onReady
   let top = 0;
   let travel = 0;
   let boxes: ReturnType<typeof layoutBox>[] = [];
+  let docked = false;
+  let samples = 0;
   const measure = () => {
     width = canvas.clientWidth;
     height = canvas.clientHeight;
@@ -46,13 +50,19 @@ export function mountStage(root: HTMLElement, canvas: HTMLCanvasElement, onReady
     top = box.y;
     travel = box.h - height;
     boxes = docks.map(layoutBox);
-    const dpr = Math.min(loop.dpr, Math.sqrt(PIXELS / (width * height)));
-    renderer.setPixelRatio(dpr);
-    renderer.setSize(width, height, false);
+    size();
     world.resize(width, height);
     world.density(loop.density);
+  };
+  /** Matches the drawing to the current quality, without reading the page. */
+  const size = () => {
+    const dpr = Math.min(loop.dpr, Math.sqrt(PIXELS / (width * height))) * (docked ? DISTANT : 1);
+    renderer.setPixelRatio(dpr);
+    renderer.setSize(width, height, false);
+    samples = docked ? 0 : loop.samples;
     kit.focus(world.camera, height * dpr);
   };
+  const draw = () => painter.paint(world.scene, world.camera, canvas.width, canvas.height, samples);
   measure();
 
   // Scroll story: the kernel separates on the way to the section heading, then
@@ -86,8 +96,13 @@ export function mountStage(root: HTMLElement, canvas: HTMLCanvasElement, onReady
   const step = (time: number, passed: number) => {
     // Once every group is in its card only the distance still moves, so half the frames will do.
     owed += passed;
-    skip = !skip && amounts.every((a) => a > 0.99);
+    const away = amounts.every((a) => a > 0.99);
+    skip = !skip && away;
     if (skip) return;
+    if (away !== docked) {
+      docked = away;
+      size();
+    }
     const dt = owed;
     owed = 0;
     // The canvas is pinned until the stage ends, then scrolls away with it.
@@ -108,7 +123,7 @@ export function mountStage(root: HTMLElement, canvas: HTMLCanvasElement, onReady
       if (docks[i].style.getPropertyValue('--docked') !== shown) docks[i].style.setProperty('--docked', shown);
     });
     world.frame(time, dt);
-    renderer.render(world.scene, world.camera);
+    draw();
   };
 
   const onPointer = (e: PointerEvent) => {
@@ -121,29 +136,47 @@ export function mountStage(root: HTMLElement, canvas: HTMLCanvasElement, onReady
   const resizes = new ResizeObserver(measure);
   resizes.observe(canvas);
   resizes.observe(root);
-  const offQuality = loop.onQuality(measure);
+  const offQuality = loop.onQuality(() => {
+    size();
+    world.density(loop.density);
+    // Resizing clears the canvas, so it is filled again before anyone sees it.
+    draw();
+  });
   const offTheme = onTheme(() => {
     kit.wear(looks[getTheme()]);
-    renderer.render(world.scene, world.camera);
+    draw();
   });
 
   let live = true;
+  let inView = true;
   let visibility: IntersectionObserver | undefined;
   // Compiling in parallel, where the driver can, keeps the page responsive meanwhile.
   const compiled = renderer.extensions.has('KHR_parallel_shader_compile')
     ? renderer.compileAsync(world.scene, world.camera)
     : Promise.resolve();
-  void compiled.then(() => {
+  void compiled.then(async () => {
+    if (!live) return;
+    step(21, 0);
+    renderer.compile(...painter.warm);
+    // Only the opening shows what a whole frame costs; later the scene is mostly tucked into its cards.
+    loop.probe = async () => (docked || !inView ? undefined : painter.time(draw));
+    // The still is on screen meanwhile, so the scene first appears at a quality this machine can hold.
+    await loop.start();
     if (!live) return;
     step(21, 0);
     onReady();
-    visibility = new IntersectionObserver(([entry]) => (entry.isIntersecting ? loop.add(step) : loop.remove(step)));
+    visibility = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      if (inView) loop.add(step);
+      else loop.remove(step);
+    });
     visibility.observe(root);
   });
 
   return () => {
     live = false;
     loop.remove(step);
+    loop.probe = undefined;
     offQuality();
     offTheme();
     story.revert();
@@ -153,6 +186,7 @@ export function mountStage(root: HTMLElement, canvas: HTMLCanvasElement, onReady
     canvas.removeEventListener('webglcontextlost', stop3D);
     docks.forEach((dock) => dock.style.removeProperty('--docked'));
     disposeTree(world.scene);
+    painter.dispose();
     renderer.dispose();
     renderer.forceContextLoss();
   };

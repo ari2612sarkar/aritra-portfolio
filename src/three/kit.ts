@@ -2,6 +2,7 @@ import {
   AdditiveBlending,
   BufferAttribute,
   BufferGeometry,
+  Camera,
   Color,
   DoubleSide,
   DynamicDrawUsage,
@@ -10,30 +11,138 @@ import {
   InstancedBufferGeometry,
   InstancedMesh,
   LineSegments,
+  LinearSRGBColorSpace,
   Mesh,
+  NearestFilter,
+  NoBlending,
   NormalBlending,
   Object3D,
   type PerspectiveCamera,
+  PlaneGeometry,
   Points,
+  Scene,
   ShaderMaterial,
   Vector2,
   Vector3,
   type BufferGeometry as Geometry,
   WebGLRenderer,
+  WebGLRenderTarget,
 } from 'three';
 import { getTheme } from '@/lib/theme';
 import { looks, type Look, type Role } from '@/three/look';
 
 /** The one renderer configuration, so live scenes and their stills match. */
-export function createRenderer(canvas: HTMLCanvasElement, options: { alpha: boolean; antialias: boolean }) {
+export function createRenderer(canvas: HTMLCanvasElement, options: { alpha: boolean }) {
   const renderer = new WebGLRenderer({
     canvas,
     ...options,
+    // Smooth edges come from Painter, which can turn them on and off as frames allow.
+    antialias: false,
     powerPreference: 'high-performance',
     failIfMajorPerformanceCaveat: true,
   });
+  // Shaders write display colours themselves, so one compiled program serves the canvas and Painter's buffer.
+  renderer.outputColorSpace = LinearSRGBColorSpace;
   renderer.setClearColor(0x000000, options.alpha ? 0 : 1);
   return renderer;
+}
+
+/** Linear light to display colour, and dither without a sine. */
+export const SHADE = /* glsl */ `
+  vec3 srgb(vec3 c) { return mix(1.055 * pow(max(c, 0.0), vec3(0.41666)) - 0.055, 12.92 * c, vec3(lessThanEqual(c, vec3(0.0031308)))); }
+  float dither(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))) - 0.5; }
+`;
+
+/**
+ * Puts a scene on its canvas. With `samples` it is drawn into a multisampled buffer
+ * first and copied across; without, it is drawn straight to the canvas.
+ */
+export class Painter {
+  private readonly renderer: WebGLRenderer;
+  private readonly flat = new Scene();
+  private readonly eye = new Camera();
+  private readonly copy = new ShaderMaterial({
+    vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: 'uniform sampler2D uFrom; void main() { gl_FragColor = texelFetch(uFrom, ivec2(gl_FragCoord.xy), 0); }',
+    uniforms: { uFrom: { value: null } },
+    blending: NoBlending,
+    depthTest: false,
+    depthWrite: false,
+  });
+  private target?: WebGLRenderTarget;
+
+  constructor(renderer: WebGLRenderer) {
+    this.renderer = renderer;
+    const sheet = new Mesh(new PlaneGeometry(2, 2), this.copy);
+    sheet.frustumCulled = false;
+    this.flat.add(sheet);
+  }
+
+  /** Compiled along with the scene, so turning smooth edges on later causes no pause. */
+  get warm() {
+    return [this.flat, this.eye] as const;
+  }
+
+  /** `width` and `height` are in device pixels, from the canvas's lower left corner. */
+  paint(scene: Scene, camera: PerspectiveCamera, width: number, height: number, samples: number) {
+    const { renderer } = this;
+    if (!samples) {
+      this.release();
+      renderer.render(scene, camera);
+      return;
+    }
+    const w = Math.max(width, this.target?.width ?? 0);
+    const h = Math.max(height, this.target?.height ?? 0);
+    this.target ??= new WebGLRenderTarget(w, h, { samples, magFilter: NearestFilter, minFilter: NearestFilter });
+    if (this.target.width !== w || this.target.height !== h) this.target.setSize(w, h);
+    this.target.viewport.set(0, 0, width, height);
+    this.target.scissor.set(0, 0, width, height);
+    this.target.scissorTest = true;
+    renderer.setRenderTarget(this.target);
+    renderer.render(scene, camera);
+    renderer.setRenderTarget(null);
+    this.copy.uniforms.uFrom.value = this.target.texture;
+    renderer.render(this.flat, this.eye);
+  }
+
+  /**
+   * How long the graphics card takes over what `draw` asks of it, in milliseconds. It waits
+   * without blocking the page, and takes the best of three so other work does not count.
+   */
+  async time(draw: () => void) {
+    const gl = this.renderer.getContext() as WebGL2RenderingContext;
+    const once = () =>
+      new Promise<number>((resolve) => {
+        const start = performance.now();
+        draw();
+        const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+        gl.flush();
+        // Messages come back within microseconds; nested timers are held to 4 ms.
+        const { port1, port2 } = new MessageChannel();
+        port1.onmessage = () => {
+          const spent = performance.now() - start;
+          const waiting = fence && !gl.isContextLost() && gl.getSyncParameter(fence, gl.SYNC_STATUS) !== gl.SIGNALED;
+          if (waiting && spent < 400) return port2.postMessage(0);
+          gl.deleteSync(fence);
+          port1.close();
+          resolve(spent);
+        };
+        port2.postMessage(0);
+      });
+    // The first one pays for set-up the driver put off.
+    await once();
+    return Math.min(await once(), await once(), await once());
+  }
+
+  private release() {
+    this.target?.dispose();
+    this.target = undefined;
+  }
+
+  dispose() {
+    this.release();
+    disposeTree(this.flat);
+  }
 }
 
 /** Deterministic random numbers, so a scene looks the same on every visit and in its poster. */
@@ -97,7 +206,7 @@ const GLASS_VERTEX = /* glsl */ `
  * worked out in the shader, which costs a fraction of an environment map, needs
  * no set-up, and changes colour with the theme.
  */
-const GLASS_FRAGMENT = /* glsl */ `
+const GLASS_FRAGMENT = /* glsl */ `${SHADE}
   uniform vec3 uBody, uRim, uGlow, uKey, uLeft, uRight, uGround, uLamp, uLampTint, uInner;
   uniform float uRimPower, uBevel, uAct, uFade, uPaper, uLampPower, uInnerPower;
   uniform vec2 uFog;
@@ -168,7 +277,7 @@ const GLASS_FRAGMENT = /* glsl */ `
       vec3 color = mix(1.0 - exp(-night * 1.3), day, uPaper);
       gl_FragColor = vec4(mix(color, uGround, smoothstep(uFog.x, uFog.y, away)), 1.0);
     #endif
-    #include <colorspace_fragment>
+    gl_FragColor.rgb = srgb(gl_FragColor.rgb);
   }
 `;
 
@@ -176,7 +285,7 @@ const BEZIER = /* glsl */ `
   attribute vec3 iA; attribute vec3 iB; attribute vec3 iC;
   vec3 bezier(float t) { float k = 1.0 - t; return k * k * iA + 2.0 * k * t * iC + t * t * iB; }
 `;
-const MIX_COLOR = /* glsl */ `
+const MIX_COLOR = /* glsl */ `${SHADE}
   uniform vec3 uPrimary; uniform vec3 uThird; uniform vec3 uHot; uniform float uInk; uniform float uPaper;
   vec3 tint(float m) { return mix(uPrimary, uThird, m); }
 `;
@@ -289,15 +398,19 @@ export class Kit {
     return Object.assign(material, { act, fade });
   }
 
-  /** The ground behind a scene: one opaque pass, drawn before anything else. */
-  backdrop(fragmentShader: string, uniforms: Record<string, { value: unknown }>) {
-    const geometry = new BufferGeometry();
-    geometry.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
+  /**
+   * The ground behind a scene: one opaque pass, drawn before anything else. It is all
+   * slow gradients, so `ground(at)` runs on a coarse grid and pixels only blend between
+   * its points. Worked out per pixel, it cost more than everything standing on it.
+   */
+  backdrop(ground: string, uniforms: Record<string, { value: unknown }>) {
     const mesh = new Mesh(
-      geometry,
+      new PlaneGeometry(2, 2, 48, 30),
       new ShaderMaterial({
-        vertexShader: 'varying vec2 vAt; void main() { vAt = position.xy; gl_Position = vec4(position.xy, 1.0, 1.0); }',
-        fragmentShader: `${MIX_COLOR} uniform vec3 uGround; uniform float uGrain; varying vec2 vAt;\n${fragmentShader}`,
+        vertexShader: `${MIX_COLOR} uniform vec3 uGround; varying vec3 vColor;\n${ground}
+        void main() { vColor = srgb(ground(position.xy)); gl_Position = vec4(position.xy, 1.0, 1.0); }`,
+        fragmentShader: `${SHADE} uniform float uGrain; varying vec3 vColor;
+        void main() { gl_FragColor = vec4(vColor + dither(gl_FragCoord.xy) * uGrain, 1.0); }`,
         uniforms: { ...this.common(), ...uniforms },
         depthTest: false,
         depthWrite: false,
@@ -338,7 +451,7 @@ export class Kit {
         void main() {
           float ends = smoothstep(0.0, 0.12, vT) * smoothstep(1.0, 0.88, vT);
           gl_FragColor = vec4(tint(vS.y), vS.x * (0.35 + 0.65 * ends) * uFade * uInk * (1.0 + uPaper * 0.7));
-          #include <colorspace_fragment>
+          gl_FragColor.rgb = srgb(gl_FragColor.rgb);
         }`,
       ),
     );
@@ -369,7 +482,7 @@ export class Kit {
           float head = exp(-pow(length((vUv - vec2(0.86, 0.5)) * vec2(9.0, 5.0)), 2.0));
           float a = (across * along * 0.7 + head) * vS.x;
           gl_FragColor = vec4(mix(tint(vS.y), uHot, head * 0.75), a * uFade * uInk);
-          #include <colorspace_fragment>
+          gl_FragColor.rgb = srgb(gl_FragColor.rgb);
         }`,
       ),
     );
@@ -381,22 +494,24 @@ export class Kit {
       count,
       this.shader(
         /* glsl */ `
-        attribute vec3 aS; varying vec2 vS; uniform float uPixel;
+${MIX_COLOR}
+        attribute vec3 aS; varying float vS; varying vec3 vTint; uniform float uPixel;
         void main() {
-          vS = aS.yz;
+          vS = aS.y;
+          vTint = srgb(tint(aS.z));
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
           gl_PointSize = aS.x * uPixel / -mv.z;
           gl_Position = projectionMatrix * mv;
         }`,
-        /* glsl */ `${MIX_COLOR}
-        uniform float uFade; uniform float uGrain; varying vec2 vS;
+        /* glsl */ `${SHADE}
+        uniform float uFade, uGrain, uInk, uPaper; varying float vS; varying vec3 vTint;
         void main() {
           float d = length(gl_PointCoord - 0.5) * 2.0;
-          float a = pow(max(0.0, 1.0 - d), 2.4) * vS.x * uFade * uInk * (1.0 - uPaper * 0.35);
+          if (d > 1.0) discard;
+          float a = pow(1.0 - d, 2.4) * vS * uFade * uInk * (1.0 - uPaper * 0.35);
           // A little noise keeps wide, faint glows from banding on 8-bit screens.
-          a += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * uGrain * step(0.002, a);
-          gl_FragColor = vec4(tint(vS.y), max(0.0, a));
-          #include <colorspace_fragment>
+          a += dither(gl_FragCoord.xy) * uGrain * step(0.002, a);
+          gl_FragColor = vec4(vTint, max(0.0, a));
         }`,
       ),
     );
@@ -408,7 +523,7 @@ export class Kit {
   }
 
   streamMaterial(vertexShader: string, fragmentShader: string, uniforms: Record<string, { value: unknown }>) {
-    return this.shader(vertexShader, MIX_COLOR + fragmentShader, uniforms);
+    return this.shader(MIX_COLOR + vertexShader, MIX_COLOR + fragmentShader, uniforms);
   }
 }
 

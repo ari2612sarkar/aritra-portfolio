@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { useInView, useScroll, useTransform } from 'framer-motion';
+import { useInView, useTransform } from 'framer-motion';
 import * as m from 'framer-motion/m';
 import { ArrowDown, Download } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -8,11 +8,12 @@ import { buttonClass, ButtonLink } from '@/components/Button';
 import { SplitText } from '@/components/SplitText';
 import { profile } from '@/data/profile';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useSectionProgress } from '@/hooks/useSectionProgress';
 import { heroBeat, heroItem } from '@/lib/motion';
 import { asset } from '@/lib/utils';
 
 const profileLink =
-  'flex h-11 w-11 items-center justify-center rounded-full border border-hairline-strong text-secondary transition-[color,border-color,transform] duration-300 hover:-translate-y-0.5 hover:border-accent hover:text-accent active:translate-y-0 active:scale-90';
+  'flex h-11 w-11 items-center justify-center rounded-full border border-hairline-strong text-secondary transition-[color,border-color,translate,scale] duration-300 hover:-translate-y-0.5 hover:border-accent hover:text-accent active:translate-y-0 active:scale-90';
 
 /** The opening screen. The environment behind it belongs to Stage. */
 export function Hero() {
@@ -21,7 +22,7 @@ export function Hero() {
   const onScreen = useInView(sectionRef);
 
   // Leaving the hero, the text lifts away and hands the screen to the environment.
-  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ['start start', 'end start'] });
+  const scrollYProgress = useSectionProgress(sectionRef, ['start start', 'end start']);
   const contentY = useTransform(scrollYProgress, [0, 1], [0, reduced ? 0 : -60]);
   const contentOpacity = useTransform(scrollYProgress, [0.12, 0.75], [1, reduced ? 1 : 0]);
   // The cue's line fills as the page starts to move and its label steps aside.
@@ -77,11 +78,11 @@ export function Hero() {
           </m.p>
 
           <m.div {...block(heroBeat.actions)} className="mt-7 flex flex-wrap items-center gap-3 sm:mt-10">
-            <Link to="/#projects" className={buttonClass('primary', 'group')}>
+            <Link to="/#projects" data-magnetic className={buttonClass('primary', 'group')}>
               View projects
               <ArrowDown size={16} className="transition-transform duration-300 group-hover:translate-y-0.5" aria-hidden />
             </Link>
-            <Link to="/#experience" className={buttonClass('secondary', 'max-sm:hidden')}>
+            <Link to="/#experience" data-magnetic className={buttonClass('secondary', 'max-sm:hidden')}>
               Explore experience
             </Link>
             <ButtonLink variant="secondary" href={asset(profile.resumePath)} download>

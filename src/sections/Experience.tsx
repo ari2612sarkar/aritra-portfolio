@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { AnimatePresence, useInView, useScroll, useSpring } from 'framer-motion';
+import { AnimatePresence, useInView, useSpring } from 'framer-motion';
 import * as m from 'framer-motion/m';
 import { Info, MapPin } from 'lucide-react';
 import { Reveal } from '@/components/Reveal';
@@ -9,6 +9,7 @@ import { Tag } from '@/components/Tag';
 import { experience, type Experience as Job } from '@/data/experience';
 import { sideInterests } from '@/data/sideInterests';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useSectionProgress } from '@/hooks/useSectionProgress';
 import { easeOutExpo } from '@/lib/motion';
 import { cx } from '@/lib/utils';
 
@@ -32,7 +33,7 @@ function Role({ job, open, onToggle }: { job: Job; open: boolean; onToggle: () =
       >
         <span
           className={cx(
-            'h-[7px] w-[7px] rounded-full transition-[transform,background-color] duration-500 ease-out-expo',
+            'h-[7px] w-[7px] rounded-full transition-[scale,background-color] duration-500 ease-out-expo',
             reached ? 'scale-100 bg-accent' : 'scale-50 bg-tertiary',
           )}
         />
@@ -132,10 +133,7 @@ export function Experience() {
   const listRef = useRef<HTMLOListElement>(null);
   const reduced = useReducedMotion();
 
-  const { scrollYProgress } = useScroll({
-    target: listRef,
-    offset: [`start ${TRACE_LINE}`, `end ${TRACE_LINE}`],
-  });
+  const scrollYProgress = useSectionProgress(listRef, [`start ${TRACE_LINE}`, `end ${TRACE_LINE}`]);
   const trace = useSpring(scrollYProgress, { stiffness: 140, damping: 30, restDelta: 0.001 });
 
   const allOpen = open.size === experience.length;

@@ -4,7 +4,7 @@ import { GithubIcon, LinkedinIcon } from '@/components/BrandIcons';
 import { profile } from '@/data/profile';
 
 const icon =
-  'flex h-11 w-11 items-center justify-center rounded-full text-tertiary transition-[color,transform] duration-300 hover:-translate-y-0.5 hover:text-accent active:translate-y-0 active:scale-90';
+  'flex h-11 w-11 items-center justify-center rounded-full text-tertiary transition-[color,translate,scale] duration-300 hover:-translate-y-0.5 hover:text-accent active:translate-y-0 active:scale-90';
 
 export function Footer() {
   return (

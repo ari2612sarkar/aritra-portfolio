@@ -28,7 +28,7 @@ export function CopyButton({ text, label, className }: { text: string; label: st
       onClick={copy}
       aria-label={label}
       className={cx(
-        'inline-flex min-h-9 items-center gap-2 rounded-full border border-hairline-strong px-3.5 font-mono text-meta transition-[color,border-color,transform] duration-300 active:scale-95',
+        'inline-flex min-h-9 items-center gap-2 rounded-full border border-hairline-strong px-3.5 font-mono text-meta transition-[color,border-color,scale] duration-300 active:scale-95',
         copied ? 'border-accent text-accent' : 'text-secondary hover:border-accent hover:text-accent',
         className,
       )}

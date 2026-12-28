@@ -1,6 +1,6 @@
 import { stop3D } from '@/lib/live3d';
 import { getTheme, onTheme } from '@/lib/theme';
-import { createRenderer, Kit } from '@/three/kit';
+import { createRenderer, Kit, Painter } from '@/three/kit';
 import { looks } from '@/three/look';
 import { lite, loop } from '@/three/loop';
 import { Vignette, type SceneName } from '@/three/scenes';
@@ -14,6 +14,8 @@ type Item = {
   height: number;
   /** Time not yet shown, because this scene sat out a frame. */
   owed: number;
+  /** Its shaders are compiled, so drawing it will not hold up the page. */
+  compiled: boolean;
   onReady?: () => void;
 };
 
@@ -24,10 +26,14 @@ type Item = {
  */
 class Deck {
   private readonly surface = document.createElement('canvas');
-  private readonly renderer = createRenderer(this.surface, { alpha: true, antialias: !lite && window.devicePixelRatio < 1.5 });
+  private readonly renderer = createRenderer(this.surface, { alpha: true });
+  private readonly painter = new Painter(this.renderer);
   private readonly kit = new Kit(this.renderer, lite);
   private readonly items = new Map<HTMLCanvasElement, Item>();
-  private readonly offQuality = loop.onQuality(() => this.items.forEach((item) => this.size(item)));
+  private readonly offQuality = loop.onQuality(() => {
+    this.items.forEach((item) => this.size(item));
+    this.fit(true);
+  });
   private readonly offTheme = onTheme(() => {
     this.kit.wear(looks[getTheme()]);
     this.items.forEach((item) => item.onReady ?? this.draw(item, this.time, 0));
@@ -53,11 +59,17 @@ class Deck {
     const paint = canvas.getContext('2d');
     if (!paint) return () => {};
     const vignette = new Vignette(this.kit, name);
-    const item: Item = { canvas, paint, vignette, visible: false, width: 1, height: 1, owed: 0, onReady };
+    const item: Item = { canvas, paint, vignette, visible: false, width: 1, height: 1, owed: 0, compiled: false, onReady };
     this.items.set(canvas, item);
     this.size(item);
     this.resizes.observe(canvas);
     this.sight.observe(canvas);
+    // Off the main thread where the driver can, because this happens while the page is scrolling.
+    const { renderer } = this;
+    const compile = renderer.extensions.has('KHR_parallel_shader_compile')
+      ? renderer.compileAsync(vignette.scene, vignette.camera)
+      : Promise.resolve();
+    void compile.then(() => (item.compiled = true));
 
     const { hover } = vignette;
     const move = (e: PointerEvent) => {
@@ -92,10 +104,16 @@ class Deck {
     item.width = Math.max(1, Math.round(canvas.clientWidth * loop.dpr));
     item.height = Math.max(1, Math.round(canvas.clientHeight * loop.dpr));
     vignette.resize(item.width, item.height);
+    this.fit();
+  }
+
+  /** The shared surface holds the largest scene. The browser copies all of it, so it shrinks when they do. */
+  private fit(shrink = false) {
     const { surface } = this;
-    if (item.width > surface.width || item.height > surface.height) {
-      this.renderer.setSize(Math.max(item.width, surface.width), Math.max(item.height, surface.height), false);
-    }
+    const items = [...this.items.values()];
+    const width = Math.max(shrink ? 1 : surface.width, ...items.map((item) => item.width));
+    const height = Math.max(shrink ? 1 : surface.height, ...items.map((item) => item.height));
+    if (width !== surface.width || height !== surface.height) this.renderer.setSize(width, height, false);
   }
 
   private sync() {
@@ -110,7 +128,7 @@ class Deck {
     this.time = time;
     let turn = this.frame;
     for (const item of this.items.values()) {
-      if (!item.visible) continue;
+      if (!item.visible || !item.compiled) continue;
       item.owed += dt;
       if (turn++ % 2 && !item.vignette.hover.on && !item.onReady) continue;
       this.draw(item, time, item.owed);
@@ -125,7 +143,7 @@ class Deck {
     kit.focus(vignette.camera, height);
     renderer.setViewport(0, 0, width, height);
     renderer.setScissor(0, 0, width, height);
-    renderer.render(vignette.scene, vignette.camera);
+    this.painter.paint(vignette.scene, vignette.camera, width, height, loop.samples);
     if (canvas.width !== width || canvas.height !== height) {
       canvas.width = width;
       canvas.height = height;
@@ -142,6 +160,7 @@ class Deck {
     this.resizes.disconnect();
     this.sight.disconnect();
     this.surface.removeEventListener('webglcontextlost', stop3D);
+    this.painter.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
   }

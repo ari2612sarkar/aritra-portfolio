@@ -139,17 +139,14 @@ export class World {
     this.backdrop = kit.backdrop(
       /* glsl */ `
       uniform vec2 uCore; uniform float uAspect; uniform float uQuiet;
-      void main() {
+      vec3 ground(vec2 at) {
         vec2 reach = vec2(uAspect, 1.0);
-        float near = length((vAt - uCore) * reach);
-        float low = length((vAt - uCore + vec2(0.25, 0.75)) * reach);
+        float near = length((at - uCore) * reach);
+        float low = length((at - uCore + vec2(0.25, 0.75)) * reach);
         // One pool of light behind the kernel, a second, warmer one beneath it.
         float a = exp(-near * near * mix(2.6, 1.15, uPaper)) * mix(0.024, 0.12, uPaper) * (0.55 + 0.45 * uQuiet);
         float b = exp(-low * low * mix(1.8, 0.8, uPaper)) * mix(0.007, 0.16, uPaper);
-        vec3 color = mix(uGround + uPrimary * a * 0.62 + uThird * b * 0.5, mix(mix(uGround, uPrimary, a), uThird, b), uPaper);
-        gl_FragColor = vec4(color, 1.0);
-        #include <colorspace_fragment>
-        gl_FragColor.rgb += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * uGrain;
+        return mix(uGround + uPrimary * a * 0.62 + uThird * b * 0.5, mix(mix(uGround, uPrimary, a), uThird, b), uPaper);
       }`,
       { uCore: { value: new Vector2() }, uAspect: { value: 1.6 }, uQuiet: { value: 1 } },
     );
@@ -204,7 +201,7 @@ export class World {
           void main() {
             float sweep = pow(fract(vU - uTime), 7.0) + pow(fract(vU - uTime + 0.5), 12.0);
             gl_FragColor = vec4(tint(0.35), (0.1 + 0.55 * sweep) * uFade);
-            #include <colorspace_fragment>
+            gl_FragColor.rgb = srgb(gl_FragColor.rgb);
           }`,
           { uTime: { value: 0 } },
         ),
@@ -287,7 +284,7 @@ export class World {
         attribute vec4 aSeed; attribute vec2 aLane;
         uniform float uTime, uSplit, uPixel, uQuiet, uSpan;
         uniform vec3 uCore; uniform vec3 uGroup[4];
-        varying vec2 vS;
+        varying float vS; varying vec3 vTint;
         vec3 curve(vec3 a, vec3 c, vec3 b, float t) { float k = 1.0 - t; return k * k * a + 2.0 * k * t * c + t * t * b; }
         void main() {
           float u = fract(aSeed.x + uTime * 0.028 * aSeed.w);
@@ -319,14 +316,13 @@ export class World {
           float ndc = gl_Position.x / gl_Position.w;
           alpha *= mix(1.0, mix(0.22, 1.0, smoothstep(-0.35, 0.35, ndc)), uQuiet);
           gl_PointSize = clamp((0.022 + 0.03 * fract(aSeed.w * 7.0)) * uPixel / -mv.z, 1.0, 7.0);
-          vS = vec2(alpha, mixer);
+          vS = alpha;
+          vTint = srgb(tint(mixer));
         }`,
         /* glsl */ `
-        uniform float uFade; varying vec2 vS;
+        uniform float uFade; varying float vS; varying vec3 vTint;
         void main() {
-          float d = length(gl_PointCoord - 0.5);
-          gl_FragColor = vec4(tint(vS.y), smoothstep(0.5, 0.1, d) * vS.x * uFade);
-          #include <colorspace_fragment>
+          gl_FragColor = vec4(vTint, smoothstep(0.5, 0.1, length(gl_PointCoord - 0.5)) * vS * uFade);
         }`,
         {
           uTime: { value: 0 },

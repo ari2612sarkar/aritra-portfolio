@@ -1,13 +1,17 @@
+import { lazy, Suspense, useEffect } from 'react';
 import { domAnimation, LazyMotion, MotionConfig } from 'framer-motion';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { AmbientLight } from '@/components/AmbientLight';
+import { Cursor } from '@/components/Cursor';
 import { Footer } from '@/components/Footer';
 import { Nav } from '@/components/Nav';
 import { useRouteScroll } from '@/hooks/useRouteScroll';
 import { useScrollSpy } from '@/hooks/useScrollSpy';
 import { HomePage } from '@/pages/HomePage';
-import { NotFoundPage } from '@/pages/NotFoundPage';
-import { ProjectPage } from '@/pages/ProjectPage';
+import { loadNotFoundPage, loadProjectPage } from '@/pages/lazy';
+
+const ProjectPage = lazy(loadProjectPage);
+const NotFoundPage = lazy(loadNotFoundPage);
 
 /** Every home section in page order. Nav marks the ones it lists; the light follows them all. */
 const HOME_SECTIONS = [
@@ -37,6 +41,12 @@ export default function App() {
   const onStage = pathname === '/' && ['', 'hero', 'capabilities'].includes(section);
   useRouteScroll();
 
+  // Fetched once the page has settled, so opening a case study never waits for its code.
+  useEffect(() => {
+    const timer = window.setTimeout(() => void loadProjectPage().catch(() => undefined), 2500);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   return (
     // `m` components load only the animation features used here, about half the
     // size of the full `motion` bundle. reducedMotion="user" makes Motion drop
@@ -44,12 +54,15 @@ export default function App() {
     <LazyMotion features={domAnimation} strict>
       <MotionConfig reducedMotion="user">
         <AmbientLight section={section} />
+        <Cursor />
         <Nav active={section} onStage={onStage} />
-        <Routes>
-          {routes.map((r) => (
-            <Route key={r.path} {...r} />
-          ))}
-        </Routes>
+        <Suspense fallback={<main id="main" className="min-h-svh" />}>
+          <Routes>
+            {routes.map((r) => (
+              <Route key={r.path} {...r} />
+            ))}
+          </Routes>
+        </Suspense>
         <Footer />
       </MotionConfig>
     </LazyMotion>

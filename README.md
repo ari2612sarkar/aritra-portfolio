@@ -48,8 +48,9 @@ If you fork this, replace the files in `src/data/`, where all content lives.
 | Icons | lucide-react | Tree-shaken SVG icons |
 | Routing | React Router 7 | Routed case-study pages with a shared shell |
 
-The first load is roughly 185 kB of gzipped JS (React, Motion, app). The 3D layer adds about 200 kB
-gzipped, fetched only after the page is idle and only on devices that will use it.
+The first load is roughly 180 kB of gzipped JS (React, Motion, app). The 3D layer adds about 200 kB
+gzipped, fetched only after the page is idle and only on devices that will use it. Case studies, the 404
+page and the cursor load separately.
 
 ---
 
@@ -64,7 +65,13 @@ gzipped, fetched only after the page is idle and only on devices that will use i
 | `src/three/stage.ts` | Connects scroll position to the hero environment |
 | `src/three/scenes/` | The four capability scenes and six project scenes |
 | `src/three/deck.ts` | Draws all ten small scenes with one WebGL context, taking turns |
-| `src/three/loop.ts` | The only animation loop: pauses offscreen, lowers resolution and particle count when slow |
+| `src/three/loop.ts` | The only 3D loop, and the quality control described below |
+
+**Quality control.** Before the hero appears, `loop.start()` times a few real frames on the graphics card
+and picks the highest of five levels that fits the budget. Levels differ in resolution, edge smoothing and
+particle count, never in what the scene shows. While running, quality drops when frames fall below 55 a
+second. It rises one step at a time, only when nothing is moving and a new measurement shows there is room.
+Rises that fail become rarer and stop after three, so quality cannot flicker.
 
 When 3D is off, every scene shows a still from `public/scenes/dark/` or `light/`. After changing a scene, regenerate
 them with `scripts/posters.mjs`; the file explains how.
@@ -92,6 +99,7 @@ aritra-portfolio/
 │   │   ├── InferenceField     # 404 page canvas
 │   │   ├── SignalThread       # scroll-linked line that joins the sections
 │   │   ├── Reveal, SplitText  # the only two entrance animations
+│   │   ├── Cursor, Edge       # the ring around the cursor, and the light along a card's edges
 │   │   ├── ProjectCard, SignalPath, StatusBadge, CountUp
 │   │   └── ArchitectureDiagram, Comparison, CodeExcerpt, ProjectImage
 │   ├── sections/              # Hero, Capabilities, Projects, About, Experience, Expertise,
@@ -106,8 +114,8 @@ aritra-portfolio/
 │   │   ├── achievements.ts    # CV-transcribed achievements
 │   │   └── github.ts          # repository highlights
 │   ├── three/                 # the 3D layer, described above
-│   ├── hooks/                 # useReducedMotion, useScrollSpy, useRouteScroll
-│   ├── lib/                   # motion timing, view transitions, highlighter, helpers
+│   ├── hooks/                 # media queries, scroll position, section tracking
+│   ├── lib/                   # pointer effects, themes, motion timing, view transitions, helpers
 │   ├── styles/index.css       # design tokens, themes, utilities
 │   ├── App.tsx                # shell + routes
 │   └── main.tsx               # entry
@@ -193,6 +201,13 @@ two reading measures, so nothing spans the full page.
 Motion follows three rules: it plays once, it moves only `transform` and `opacity`, and it never holds
 text back. The hero copy is legible from its first frame, and each element reveals on its own position.
 
+### Cursor and hover
+
+`src/lib/pointer.ts` runs the ring, the glow behind the page, card tilt, edge light and the pull of the
+main buttons from one listener and one frame callback, which stops when everything has settled. It writes
+transforms and opacity only. The dot in the middle is a real system cursor image, so it never lags, and code keeps the
+text cursor. Touch devices, reduced motion and forced colours keep the normal cursor and download none of it.
+
 ## Accessibility and performance
 
 - Semantic landmarks, a skip link, one `h1` per page, and a name on every icon-only control.
@@ -200,9 +215,9 @@ text back. The hero copy is legible from its first frame, and each element revea
   Escape and returns focus.
 - Text contrast is at least 4.5:1 in both themes.
 - Under `prefers-reduced-motion` content is present without waiting for scroll, counters show their
-  final value, view transitions are skipped and the hero canvas draws one still frame.
-- The hero canvas blits a pre-rendered lattice and redraws only what is active. It stops when it is off
-  screen or the tab is hidden, and drops to 30 fps on touch devices or when a frame is slow to draw.
+  final value, view transitions are skipped and every 3D scene is a still image.
+- 3D scenes stop when they are off screen or the tab is hidden, and draw at half rate when nobody is
+  touching the page on phones and slower machines.
 - Fonts are self-hosted with a metric-matched fallback, and images have fixed dimensions, so nothing
   shifts while loading.
 - Back and forward restore the previous scroll position.

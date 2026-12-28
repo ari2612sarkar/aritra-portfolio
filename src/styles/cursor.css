@@ -1,0 +1,64 @@
+/* ============================================================
+   CURSOR
+   Only while lib/pointer.ts is running. The dot is the system's
+   own cursor, so it cannot lag, and the ring eases after it.
+   ============================================================ */
+[data-theme='dark'][data-pointer] {
+  cursor: url('../assets/cursor/dark.png') 8 8, auto;
+  cursor: image-set(url('../assets/cursor/dark.png') 1x, url('../assets/cursor/dark@2x.png') 2x) 8 8, auto;
+}
+[data-theme='dark'][data-pointer] :is(a, button, summary) {
+  cursor: url('../assets/cursor/dark-active.png') 8 8, pointer;
+  cursor: image-set(url('../assets/cursor/dark-active.png') 1x, url('../assets/cursor/dark-active@2x.png') 2x) 8 8, pointer;
+}
+[data-theme='light'][data-pointer] {
+  cursor: url('../assets/cursor/light.png') 8 8, auto;
+  cursor: image-set(url('../assets/cursor/light.png') 1x, url('../assets/cursor/light@2x.png') 2x) 8 8, auto;
+}
+[data-theme='light'][data-pointer] :is(a, button, summary) {
+  cursor: url('../assets/cursor/light-active.png') 8 8, pointer;
+  cursor: image-set(url('../assets/cursor/light-active.png') 1x, url('../assets/cursor/light-active@2x.png') 2x) 8 8, pointer;
+}
+/* Code is there to be copied, so it keeps the text cursor. */
+[data-pointer] :is(.code, .diagram, .code-inline) { cursor: text; }
+
+.cursor-ring,
+.cursor-glow {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  will-change: transform;
+}
+[data-pointer='on'] :is(.cursor-ring, .cursor-glow) { opacity: 1; }
+.cursor-ring { z-index: 70; }
+.cursor-ring > i {
+  position: absolute;
+  width: 56px;
+  height: 56px;
+  margin: -28px;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--accent) 80%, transparent);
+  scale: 0.58;
+  transition: scale 0.45s var(--ease-out-expo), background-color 0.3s ease, border-color 0.3s ease;
+}
+.cursor-ring[data-mode='link'] > i {
+  scale: 0.92;
+  background: var(--accent-soft);
+  border-color: var(--accent-warm);
+}
+.cursor-ring[data-mode='card'] > i {
+  scale: 1.25;
+  border-color: color-mix(in srgb, var(--accent-warm) 60%, transparent);
+}
+.cursor-ring[data-down='true'] > i { scale: 0.48; transition-duration: 0.15s; }
+.cursor-glow::before {
+  content: '';
+  position: absolute;
+  width: 44rem;
+  height: 44rem;
+  margin: -22rem;
+  background: radial-gradient(closest-side, var(--glow), transparent);
+}

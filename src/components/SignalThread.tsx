@@ -1,7 +1,8 @@
 import { useRef } from 'react';
-import { useScroll, useTransform } from 'framer-motion';
+import { useTransform } from 'framer-motion';
 import * as m from 'framer-motion/m';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useSectionProgress } from '@/hooks/useSectionProgress';
 import { cx } from '@/lib/utils';
 
 /**
@@ -13,7 +14,7 @@ import { cx } from '@/lib/utils';
 export function SignalThread({ className, joined }: { className?: string; joined?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start 0.96', 'end 0.68'] });
+  const scrollYProgress = useSectionProgress(ref, ['start 0.96', 'end 0.68']);
   const node = useTransform(scrollYProgress, [0.88, 1], [0, 1]);
 
   const top = joined ? 'from-hairline-strong' : 'from-transparent';

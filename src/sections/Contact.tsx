@@ -4,12 +4,13 @@ import { ArrowOut } from '@/components/ArrowOut';
 import { GithubIcon, LinkedinIcon } from '@/components/BrandIcons';
 import { ButtonLink } from '@/components/Button';
 import { CopyButton } from '@/components/CopyButton';
+import { Edge } from '@/components/Edge';
 import { Reveal } from '@/components/Reveal';
 import { SectionHeader } from '@/components/Section';
 import { SplitText } from '@/components/SplitText';
 import { profile } from '@/data/profile';
 import { easeOutExpo, viewportOnce } from '@/lib/motion';
-import { asset, trackPointer } from '@/lib/utils';
+import { asset } from '@/lib/utils';
 
 /** The address as it would be typed. */
 const typed = (url: string) => url.replace(/^https:\/\/(www\.)?/, '');
@@ -54,9 +55,9 @@ export function Contact() {
                 href={href}
                 target="_blank"
                 rel="noreferrer noopener"
-                onPointerMove={trackPointer}
                 className="lift flex h-full flex-col justify-between gap-10 p-6"
               >
+                <Edge />
                 <span className="flex items-center justify-between text-secondary">
                   <Icon size={22} />
                   <ArrowOut size={18} />
@@ -73,9 +74,9 @@ export function Contact() {
               id="resume"
               href={asset(profile.resumePath)}
               download=""
-              onPointerMove={trackPointer}
               className="lift group flex h-full flex-col justify-between gap-10 p-6"
             >
+              <Edge />
               <span className="flex items-center justify-between text-accent">
                 <Download size={22} className="transition-transform duration-300 group-hover:translate-y-1" aria-hidden />
                 <span className="font-mono text-meta">PDF</span>

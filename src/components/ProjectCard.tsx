@@ -4,18 +4,21 @@ import { ArrowOut } from '@/components/ArrowOut';
 import { GithubIcon } from '@/components/BrandIcons';
 import { Comparison } from '@/components/Comparison';
 import { CountUp } from '@/components/CountUp';
+import { Edge } from '@/components/Edge';
 import { ProjectImage } from '@/components/ProjectImage';
 import { SceneView } from '@/components/SceneView';
 import { SignalPath } from '@/components/SignalPath';
 import { StatusBadge } from '@/components/StatusBadge';
 import { TransitionLink } from '@/components/TransitionLink';
 import type { Project } from '@/data/projects';
-import { cx, pad2, trackPointer } from '@/lib/utils';
+import { cx, pad2 } from '@/lib/utils';
 
 const STACK_SHOWN = 5;
 const secondaryAction =
   'relative z-10 inline-flex min-h-11 items-center gap-2 text-small text-secondary transition-colors hover:text-accent active:opacity-70';
 const pad = 'p-6 sm:p-7 lg:p-9';
+/** Panels round their own corners. Clipping the whole card would cost an extra full-size pass while it tilts. */
+const topCorners = 'rounded-t-[calc(1rem-1px)]';
 
 /**
  * One project, laid out around what best explains it. Lead projects get a 3D
@@ -79,7 +82,7 @@ export function ProjectCard({ project, index }: { project: Project; index: numbe
     content = (
       <>
         {image && (
-          <div className="media-zoom border-b border-hairline">
+          <div className={cx('media-zoom border-b border-hairline', topCorners)}>
             <ProjectImage media={image} sizes="(min-width: 1024px) 34rem, 100vw" />
           </div>
         )}
@@ -89,14 +92,14 @@ export function ProjectCard({ project, index }: { project: Project; index: numbe
   } else if (visual.layout === 'stack') {
     content = (
       <>
-        <Illustration visual={visual} scene="h-[clamp(14rem,30vw,21rem)]" className="border-b" light="30%" />
+        <Illustration visual={visual} scene="h-[clamp(14rem,30vw,21rem)]" className={cx('border-b', topCorners)} light="30%" />
         {body}
       </>
     );
   } else if (visual.layout === 'banner') {
     content = (
       <>
-        <Illustration visual={visual} scene="h-[clamp(14rem,34vw,27rem)]" className="border-b" />
+        <Illustration visual={visual} scene="h-[clamp(14rem,34vw,27rem)]" className={cx('border-b', topCorners)} />
         <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[1.08fr_1fr]">
           {body}
           {image && (
@@ -113,7 +116,7 @@ export function ProjectCard({ project, index }: { project: Project; index: numbe
   } else if (visual.layout === 'panorama') {
     content = (
       <>
-        <Illustration visual={visual} scene="h-[clamp(14rem,36vw,28rem)]" className="border-b" light="80%" />
+        <Illustration visual={visual} scene="h-[clamp(14rem,36vw,28rem)]" className={cx('border-b', topCorners)} light="80%" />
         <div className={cx('grid gap-x-14 gap-y-7 lg:grid-cols-2', pad)}>
           {heading}
           <div className="flex flex-col lg:pt-1.5">
@@ -130,7 +133,10 @@ export function ProjectCard({ project, index }: { project: Project; index: numbe
         <Illustration
           visual={visual}
           scene="h-[clamp(14rem,34vw,23rem)] lg:h-auto lg:min-h-80 lg:flex-1"
-          className={cx('max-lg:border-b', chart ? 'lg:border-r' : 'lg:order-2 lg:border-l')}
+          className={cx(
+            'max-lg:rounded-t-[calc(1rem-1px)] max-lg:border-b',
+            chart ? 'lg:rounded-l-[calc(1rem-1px)] lg:border-r' : 'lg:order-2 lg:rounded-r-[calc(1rem-1px)] lg:border-l',
+          )}
           light={chart ? '25%' : '75%'}
         >
           {chart && (
@@ -147,8 +153,9 @@ export function ProjectCard({ project, index }: { project: Project; index: numbe
   }
 
   return (
-    <article className="lift group h-full" onPointerMove={trackPointer} data-vt-scope data-scene-host>
-      <div className="flex h-full flex-col overflow-hidden rounded-[inherit]">{content}</div>
+    <article className="lift group h-full" data-vt-scope data-scene-host>
+      <Edge />
+      <div className="flex h-full flex-col">{content}</div>
     </article>
   );
 }
@@ -193,6 +200,7 @@ function Footer({ project }: { project: Project }) {
       <div className="mt-auto flex flex-wrap items-center gap-x-6 gap-y-1 pt-5">
         <TransitionLink
           to={`/projects/${project.slug}`}
+          data-cursor="card"
           className="inline-flex min-h-11 items-center gap-2 text-small font-medium text-accent after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-3 focus-visible:after:outline-accent"
         >
           Read case study

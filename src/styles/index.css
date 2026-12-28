@@ -296,42 +296,69 @@
   }
   .link:active { opacity: 0.75; }
 
-  /* Interactive surface. The shadow and the cursor-tracked edge live on
-     pseudo-elements so hover only ever changes opacity and transform. */
+  /* Interactive surface. lib/pointer.ts moves the card and the light along its edges;
+     both are transforms on their own layers, so hovering never repaints the card. */
   .lift {
     position: relative;
+    isolation: isolate;
     border-radius: 1rem;
     border: 1px solid var(--hairline);
     background: var(--surface-raised);
     transition: transform 0.55s var(--ease-out-expo), border-color 0.3s ease;
   }
-  .lift::before,
   .lift::after {
     content: '';
     position: absolute;
+    z-index: -1;
     inset: -1px;
     border-radius: inherit;
+    box-shadow: var(--shadow);
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.4s ease;
   }
-  .lift::before {
-    z-index: 2;
-    padding: 1px;
-    background: radial-gradient(22rem circle at var(--mx, 50%) var(--my, 0%), var(--accent), transparent 70%);
-    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  }
-  .lift::after {
-    z-index: -1;
-    box-shadow: var(--shadow);
-  }
   .lift:focus-within { border-color: var(--hairline-strong); }
   @media (hover: hover) and (pointer: fine) {
     .lift:hover { transform: translateY(-4px); border-color: var(--hairline-strong); }
-    .lift:hover::before,
     .lift:hover::after { opacity: 1; }
   }
   .lift:active { transform: translateY(-1px) scale(0.997); }
+  /* The script writes the transform every frame, so a transition would only fight it. */
+  .lift[data-lit],
+  .glass[data-lit] { transition: border-color 0.3s ease; will-change: transform; }
+
+  .edge {
+    --light: var(--accent);
+    --corner: 1rem;
+    position: absolute;
+    z-index: 2;
+    inset: -1px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+  }
+  [data-lit='on'] > .edge { opacity: 1; }
+  /* Each strip stops where the corner begins to turn, and fades towards it. */
+  .edge > b {
+    position: absolute;
+    overflow: hidden;
+    mask-image: linear-gradient(var(--along), transparent, #000 2.5rem calc(100% - 2.5rem), transparent);
+  }
+  .edge > b:nth-of-type(odd) { --along: to right; left: var(--corner); right: var(--corner); height: 1px; }
+  .edge > b:nth-of-type(even) { --along: to bottom; top: var(--corner); bottom: var(--corner); width: 1px; }
+  .edge > b:nth-of-type(1) { top: 0; }
+  .edge > b:nth-of-type(2) { right: 0; }
+  .edge > b:nth-of-type(3) { bottom: 0; }
+  .edge > b:nth-of-type(4) { left: 0; }
+  .edge i {
+    position: absolute;
+    top: 0;
+    left: 0;
+    background: linear-gradient(var(--along), transparent, var(--light), transparent);
+  }
+  .edge > b:nth-of-type(odd) > i { width: 40rem; height: 1px; margin-left: calc(-20rem - var(--corner)); }
+  .edge > b:nth-of-type(even) > i { width: 1px; height: 40rem; margin-top: calc(-20rem - var(--corner)); }
+  [data-lit] > .edge :is(i, em) { will-change: transform, opacity; }
 
   /* ---------- Stage ---------- */
   .hero-title {
@@ -367,32 +394,17 @@
     box-shadow: inset 0 1px 0 var(--glass-top), var(--glass-shadow);
     transition: transform 0.6s var(--ease-out-expo), border-color 0.4s ease;
   }
-  .glass::before,
-  .glass::after {
-    content: '';
+  .glass > .edge { --light: var(--glass-edge); --corner: 1.5rem; inset: 0; z-index: -1; }
+  .glass > .edge > em {
     position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.5s ease;
-  }
-  .glass::before {
-    z-index: -1;
-    background: radial-gradient(26rem circle at var(--mx, 50%) var(--my, 0%), var(--glass-light), transparent 70%);
-  }
-  .glass::after {
-    padding: 1px;
-    background: radial-gradient(20rem circle at var(--mx, 50%) var(--my, 0%), var(--glass-edge), transparent 72%);
-    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    top: -26rem;
+    left: -26rem;
+    width: 52rem;
+    height: 52rem;
+    background: radial-gradient(closest-side, var(--glass-light), transparent 70%);
   }
   @media (hover: hover) and (pointer: fine) {
-    .glass:hover {
-      transform: perspective(1200px) rotateX(calc(var(--py, 0) * -2.6deg)) rotateY(calc(var(--px, 0) * 3.4deg));
-      border-color: var(--hairline-strong);
-    }
-    .glass:hover::before,
-    .glass:hover::after { opacity: 1; }
+    .glass:hover { border-color: var(--hairline-strong); }
   }
   .glass:focus-within { border-color: var(--hairline-strong); }
 
@@ -402,7 +414,6 @@
   /* The lit panel a project's 3D scene is drawn on. */
   .scene-panel {
     position: relative;
-    overflow: hidden;
     color: var(--text-primary);
     background:
       radial-gradient(70% 90% at var(--lx, 70%) 10%, var(--panel-a), transparent 70%),
@@ -598,7 +609,7 @@ html[data-vt='theme']::view-transition-new(root) { animation: 0.35s ease both fa
     scroll-behavior: auto !important;
   }
   .lift:hover, .lift:active,
-  .group:hover .media-zoom img, .media-zoom:hover img, .glass:hover { transform: none; }
+  .group:hover .media-zoom img, .media-zoom:hover img { transform: none; }
   .animate-signal-drop, .animate-node-pulse, .conduit-pulse { display: none; }
 }
 

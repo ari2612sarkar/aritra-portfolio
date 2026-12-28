@@ -1,12 +1,13 @@
 import { useRef } from 'react';
 import { useInView } from 'framer-motion';
+import { Edge } from '@/components/Edge';
 import { SceneView } from '@/components/SceneView';
 import { SplitText } from '@/components/SplitText';
 import { TransitionLink } from '@/components/TransitionLink';
 import { capabilities } from '@/data/capabilities';
 import { getProject } from '@/data/projects';
 import { useStoryLayout } from '@/lib/live3d';
-import { cx, pad2, tilt, untilt } from '@/lib/utils';
+import { cx, pad2 } from '@/lib/utils';
 
 const SPANS = ['lg:col-span-7', 'lg:col-span-5', 'lg:col-span-5', 'lg:col-span-7'];
 
@@ -40,7 +41,8 @@ export function Capabilities() {
           <li key={c.id} data-card className={cx('flex', SPANS[i])}>
             {/* The scroll entrance moves this wrapper, so it never competes with the hover tilt. */}
             <div className="flex w-full">
-              <article className="glass flex w-full flex-col" data-scene-host onPointerMove={tilt} onPointerLeave={untilt}>
+              <article className="glass flex w-full flex-col" data-scene-host>
+                <Edge inside />
                 <div data-dock className="relative flex min-h-[clamp(14rem,25vw,20.5rem)] flex-1">
                   <SceneView name={c.scene} className="dock-fade mx-auto w-full max-w-2xl" />
                 </div>

@@ -1,6 +1,6 @@
 /**
  * Regenerates public/scenes/{dark,light}/*.webp, the stills shown before a 3D scene loads and
- * whenever it cannot run. Run it after changing anything in src/three:
+ * whenever it cannot run, with half-size copies of the small ones. Run it after changing anything in src/three:
  *
  *   npx vite --port 5199 &
  *   npm install --no-save playwright && node scripts/posters.mjs
@@ -37,18 +37,27 @@ await Promise.all(
     .flatMap((scene) => [['dark', ...scene], ['light', ...scene]])
     .map(async ([theme, file, name, width, height, time]) => {
     const page = await blank();
-    const url = await page.evaluate(
+    const urls = await page.evaluate(
       async ([theme, name, width, height, time]) => {
         const { still } = await import('/scripts/still.ts');
         const canvas = document.querySelector('canvas');
         still(canvas, name, { theme, width, height, time });
-        return canvas.toDataURL('image/webp', 0.76);
+        const full = canvas.toDataURL('image/webp', 0.76);
+        if (name === 'world') return [full];
+        const half = Object.assign(document.createElement('canvas'), { width: width / 2, height: height / 2 });
+        const paint = half.getContext('2d');
+        paint.imageSmoothingQuality = 'high';
+        paint.drawImage(canvas, 0, 0, half.width, half.height);
+        return [full, half.toDataURL('image/webp', 0.7)];
       },
       [theme, name, width, height, time],
     );
-    const bytes = Buffer.from(url.split(',')[1], 'base64');
-    await writeFile(new URL(`${theme}/${file}.webp`, OUT), bytes);
-    console.log(`${theme}/${file}.webp ${(bytes.length / 1024).toFixed(0)} kB`);
+    for (const [i, url] of urls.entries()) {
+      const bytes = Buffer.from(url.split(',')[1], 'base64');
+      const out = `${theme}/${file}${i ? '-small' : ''}.webp`;
+      await writeFile(new URL(out, OUT), bytes);
+      console.log(`${out} ${(bytes.length / 1024).toFixed(0)} kB`);
+    }
   }),
 );
 await browser.close();
