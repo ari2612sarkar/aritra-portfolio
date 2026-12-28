@@ -251,8 +251,13 @@ function CaseStudy({ project }: { project: Project }) {
   useEffect(() => {
     const previous = document.title;
     document.title = `${project.name} Case Study · Aritra Sarkar`;
+    // index.html names the home page as the original of every address; a case study is its own.
+    const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    const home = canonical?.href;
+    if (canonical && home) canonical.href = new URL(`projects/${project.slug}`, home).href;
     return () => {
       document.title = previous;
+      if (canonical && home) canonical.href = home;
     };
   }, [project]);
 
