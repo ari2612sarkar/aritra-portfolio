@@ -41,7 +41,7 @@ export function NotFoundPage() {
       <div className="container-page relative">
         <p className="font-mono text-body text-accent">404</p>
         <h1 className="display mt-4 max-w-2xl text-[clamp(2.5rem,7vw,4.75rem)] leading-none text-primary">
-          This page <span className="serif-accent text-accent">doesn&rsquo;t exist.</span>
+          This page <span className="serif-accent accent-ink">doesn&rsquo;t exist.</span>
         </h1>
         <p className="mt-6 max-w-measure text-lead text-secondary">
           There is nothing at{' '}

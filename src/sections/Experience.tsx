@@ -18,10 +18,11 @@ const TRACE_LINE = 0.62;
 function Role({ job, open, onToggle }: { job: Job; open: boolean; onToggle: () => void }) {
   const ref = useRef<HTMLLIElement>(null);
   const reached = useInView(ref, { margin: `100000px 0px -${(1 - TRACE_LINE) * 100}% 0px` });
+  const onScreen = useInView(ref);
   const current = job.end === null;
 
   return (
-    <li ref={ref} className="group relative pb-6 pl-8 last:pb-0 sm:pl-12">
+    <li ref={ref} data-paused={!onScreen || undefined} className="group relative pb-6 pl-8 last:pb-0 sm:pl-12">
       <span
         className={cx(
           'absolute top-7 left-0 flex h-[15px] w-[15px] items-center justify-center rounded-full border bg-surface transition-colors duration-500 sm:left-0.5',

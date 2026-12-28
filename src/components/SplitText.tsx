@@ -29,7 +29,8 @@ export function SplitText({
   // The mask is what gets observed: the word itself starts clipped, out of sight.
   const trigger = onMount ? { animate: 'shown' } : { whileInView: 'shown', viewport: viewportOnce };
 
-  return text.split(' ').map((word, i) => (
+  const words = text.split(' ');
+  return words.map((word, i) => (
     <Fragment key={`${word}-${i}`}>
       {i > 0 && ' '}
       {/* Padding gives descenders room inside the mask; the margin gives it back. */}
@@ -40,6 +41,8 @@ export function SplitText({
       >
         <m.span
           className={cx('inline-block', wordClassName)}
+          // Lets a gradient run across the whole phrase instead of restarting on each word.
+          style={{ '--word': i, '--words': words.length } as Record<string, number>}
           variants={{ hidden: { y: '120%' }, shown: { y: '0%' } }}
           transition={{ duration: 0.65, ease: easeOutExpo, delay: delay + i * stagger }}
         >

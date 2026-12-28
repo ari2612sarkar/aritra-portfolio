@@ -7,7 +7,7 @@ const base =
   'inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-small font-medium whitespace-nowrap transition-[transform,background-color,border-color,color,filter] duration-300 ease-out-expo hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.97] active:duration-100';
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-accent text-surface hover:brightness-110 active:brightness-95',
+  primary: 'accent-fill text-on-accent hover:brightness-110 active:brightness-95',
   secondary:
     'border border-hairline-strong text-primary hover:border-accent hover:text-accent active:bg-accent-soft',
 };

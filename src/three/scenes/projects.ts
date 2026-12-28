@@ -1,12 +1,12 @@
-import { CylinderGeometry, Mesh, Vector3, type Group } from 'three';
+import { BoxGeometry, CylinderGeometry, Mesh, Vector3, type Group } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { bow, clamp01, damp, lerp, palette, seeded, smooth, traffic, type Kit } from '@/three/kit';
+import { bow, clamp01, damp, lerp, seeded, smooth, traffic, type Kit } from '@/three/kit';
 import type { Built } from '@/three/scenes';
 
 const hexagon = (r: number, h: number) => new CylinderGeometry(r, r, h, 6);
-const block = (kit: Kit, w: number, h: number, d: number, r = 0.05) => new RoundedBoxGeometry(w, h, d, kit.lite ? 2 : 4, r);
-/** For parts too small for a finer bevel to show, drawn by the hundred. */
-const chip = (w: number, h: number, d: number) => new RoundedBoxGeometry(w, h, d, 1, 0.02);
+const block = (w: number, h: number, d: number, r = 0.05) => new RoundedBoxGeometry(w, h, d, 2, r);
+/** For parts drawn by the hundred. The shader lights their edges, so they need no bevel. */
+const chip = (w: number, h: number, d: number) => new BoxGeometry(w, h, d);
 const facing = Math.PI / 2;
 
 /** Two agents quote lines from a tender; code checks each quote before a rule reads it. */
@@ -15,12 +15,12 @@ export function tenderlens(kit: Kit, root: Group): Built {
   const CYCLE = 6.4;
   const quotes = [3, 8, 11];
   const random = seeded(11);
-  const pages = kit.solids(block(kit, 2.5, 3.4, 0.04, 0.02), 4, { rim: palette.cyan, rimPower: 0.5 });
-  const lines = kit.solids(block(kit, 1, 0.075, 0.03, 0.015), LINES, { rimPower: 0.25 });
+  const pages = kit.solids(block(2.5, 3.4, 0.04, 0.02), 4, { rim: 'third', rimPower: 0.35, bevel: 0.1 });
+  const lines = kit.solids(block(1, 0.075, 0.03, 0.015), LINES, { rimPower: 0.25 });
   const width = Array.from({ length: LINES }, (_, i) => (i === 0 ? 1.1 : i % 5 === 4 ? 0.9 : 1.6 + random() * 0.45));
   const agents = kit.solids(hexagon(0.42, 0.3), 2, { rimPower: 0.9 });
-  const checks = kit.solids(block(kit, 0.44, 0.44, 0.44, 0.08), quotes.length, { rim: palette.blue, rimPower: 0.8 });
-  const verdict = new Mesh(block(kit, 0.95, 0.95, 0.95, 0.14), kit.glass({ rimPower: 0.9 }));
+  const checks = kit.solids(block(0.44, 0.44, 0.44, 0.08), quotes.length, { rim: 'third', rimPower: 0.8 });
+  const verdict = new Mesh(block(0.95, 0.95, 0.95, 0.14), kit.glass({ rimPower: 0.9 }));
   const links = kit.links(quotes.length * 3 + 2);
   const run = traffic(kit, links, 14, 1.25, 0.1);
   const glows = kit.glows(3);
@@ -125,8 +125,8 @@ export function ragent(kit: Kit, root: Group): Built {
   );
   const rerank = [2, 0, 4, 1, 3];
 
-  const chunks = kit.solids(chip(0.15, 0.2, 0.05), COUNT, { rim: palette.blue, rimPower: 0.7 });
-  const ranked = kit.solids(block(kit, 1, 0.27, 0.27, 0.05), TOP, { rimPower: 0.7 });
+  const chunks = kit.solids(chip(0.15, 0.2, 0.05), COUNT, { rim: 'third', rimPower: 0.7 });
+  const ranked = kit.solids(block(1, 0.27, 0.27, 0.05), TOP, { rimPower: 0.7 });
   const probe = new Mesh(hexagon(0.24, 0.24), kit.glass({ rimPower: 1.2 }));
   const links = kit.links(TOP * 2);
   const glows = kit.glows(1 + TOP);
@@ -186,14 +186,14 @@ export function ragent(kit: Kit, root: Group): Built {
 export function productiq(kit: Kit, root: Group): Built {
   const BARS = 11;
   const SPIKE = 8;
-  const bars = kit.solids(block(kit, 0.13, 1, 0.13, 0.03), BARS, { rim: palette.blue, rimPower: 0.6 });
+  const bars = kit.solids(block(0.13, 1, 0.13, 0.03), BARS, { rim: 'third', rimPower: 0.6 });
   // Investigation, SQL, Feedback, Experiment, Root cause, Decision
   const at = [[-1.15, 0], [0.5, 1.25], [0.5, 0], [0.5, -1.25], [2.15, 0], [3.65, 0]].map(([x, y]) => new Vector3(x, y, 0));
   const units = kit.solids(hexagon(0.4, 0.28), at.length, { rimPower: 0.85 });
-  const gate = new Mesh(block(kit, 0.07, 0.95, 0.95, 0.03), kit.glass({ clear: true, rim: palette.teal, rimPower: 1.2 }));
+  const gate = new Mesh(block(0.07, 0.95, 0.95, 0.03), kit.glass({ clear: true, rim: 'primary', rimPower: 1.2 }));
   gate.position.set(1.42, 1.72, -0.55);
   gate.rotation.y = -0.5;
-  const table = kit.solids(new CylinderGeometry(0.36, 0.36, 0.14, kit.lite ? 24 : 36), 3, { rim: palette.blue, rimPower: 0.9 });
+  const table = kit.solids(new CylinderGeometry(0.36, 0.36, 0.14, kit.lite ? 24 : 36), 3, { rim: 'third', rimPower: 0.9 });
   const db = new Vector3(2.35, 2, -1.05);
   const from = new Vector3(-3.95 + SPIKE * 0.24, 0.5, 0);
   const route: [Vector3, Vector3, number][] = [
@@ -280,9 +280,9 @@ export function productiq(kit: Kit, root: Group): Built {
 export function forgegpt(kit: Kit, root: Group): Built {
   const N = 8;
   const BLOCKS = 8;
-  const cells = kit.solids(block(kit, 0.29, 0.29, 0.16, 0.04), (N * (N + 1)) / 2, { rimPower: 0.55 });
-  const slabs = kit.solids(block(kit, 1.7, 0.2, 1.7, 0.06), BLOCKS, { rim: palette.cyan, rimPower: 0.4 });
-  const tokens = kit.solids(block(kit, 0.29, 0.29, 0.29, 0.06), N, { rim: palette.blue, rimPower: 0.8 });
+  const cells = kit.solids(block(0.29, 0.29, 0.16, 0.04), (N * (N + 1)) / 2, { rimPower: 0.55 });
+  const slabs = kit.solids(block(1.7, 0.2, 1.7, 0.06), BLOCKS, { rim: 'second', rimPower: 0.4 });
+  const tokens = kit.solids(block(0.29, 0.29, 0.29, 0.06), N, { rim: 'third', rimPower: 0.8 });
   const links = kit.links(N + 1);
   const glows = kit.glows(2);
   root.add(cells, slabs, tokens, links, glows);
@@ -349,7 +349,7 @@ export function routing(kit: Kit, root: Group): Built {
   const D = 4.6;
   const height = (x: number, z: number) =>
     0.42 + 0.34 * Math.sin(x * 0.75 + 0.6) * Math.cos(z * 1.1) + 0.2 * Math.sin(x * 1.7 - z * 1.3) + 0.1 * Math.cos(x * 3.1 + z * 2.2);
-  const land = kit.solids(chip((W / NX) * 0.8, 1, (D / NZ) * 0.8), NX * NZ, { rim: palette.blue, rimPower: 0.35 });
+  const land = kit.solids(chip((W / NX) * 0.8, 1, (D / NZ) * 0.8), NX * NZ, { rim: 'third', rimPower: 0.3, bevel: 0.4 });
 
   const STOPS = 7;
   const lanes = [-1.35, 0.1, 1.45];
@@ -440,11 +440,11 @@ export function inference(kit: Kit, root: Group): Built {
   const length = () => 0.35 + Math.floor(random() * 5) * 0.28;
   const jobs = Array.from({ length: QUEUE }, () => ({ size: length(), y: 0, x: -3, fresh: 0 }));
   jobs.sort((a, b) => a.size - b.size);
-  const queue = kit.solids(block(kit, 1, 0.26, 0.5, 0.05), QUEUE, { rim: palette.blue, rimPower: 0.8 });
-  const tank = new Mesh(block(kit, 1.7, 2.7, 1.5, 0.12), kit.glass({ clear: true, rim: palette.cyan, rimPower: 1 }));
-  const memory = kit.solids(block(kit, 1.36, 0.15, 1.16, 0.04), 14, { rimPower: 0.5 });
-  const breaker = new Mesh(block(kit, 0.09, 1.5, 1.1, 0.03), kit.glass({ rim: palette.cyan, rimPower: 1 }));
-  const tokens = kit.solids(block(kit, 0.22, 0.22, 0.22, 0.05), OUT, { rimPower: 0.9 });
+  const queue = kit.solids(block(1, 0.26, 0.5, 0.05), QUEUE, { rim: 'third', rimPower: 0.8 });
+  const tank = new Mesh(block(1.7, 2.7, 1.5, 0.12), kit.glass({ clear: true, rim: 'second', rimPower: 1 }));
+  const memory = kit.solids(block(1.36, 0.15, 1.16, 0.04), 14, { rimPower: 0.5 });
+  const breaker = new Mesh(block(0.09, 1.5, 1.1, 0.03), kit.glass({ rim: 'second', rimPower: 1 }));
+  const tokens = kit.solids(block(0.22, 0.22, 0.22, 0.05), OUT, { rimPower: 0.9 });
   const glows = kit.glows(2);
   root.add(queue, tank, memory, breaker, tokens, glows);
 

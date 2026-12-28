@@ -5,7 +5,6 @@ import { Footer } from '@/components/Footer';
 import { Nav } from '@/components/Nav';
 import { useRouteScroll } from '@/hooks/useRouteScroll';
 import { useScrollSpy } from '@/hooks/useScrollSpy';
-import { useTheme } from '@/hooks/useTheme';
 import { HomePage } from '@/pages/HomePage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { ProjectPage } from '@/pages/ProjectPage';
@@ -32,7 +31,6 @@ const routes = [
 ];
 
 export default function App() {
-  const { theme, toggle } = useTheme();
   const { pathname } = useLocation();
   const section = useScrollSpy(HOME_SECTIONS, pathname);
   // '' covers the moment before the observer first reports.
@@ -46,7 +44,7 @@ export default function App() {
     <LazyMotion features={domAnimation} strict>
       <MotionConfig reducedMotion="user">
         <AmbientLight section={section} />
-        <Nav theme={theme} onToggleTheme={toggle} active={section} onStage={onStage} />
+        <Nav active={section} onStage={onStage} />
         <Routes>
           {routes.map((r) => (
             <Route key={r.path} {...r} />

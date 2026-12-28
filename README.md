@@ -2,7 +2,7 @@
 
 Personal engineering portfolio of **Aritra Sarkar**, AI & Backend Engineer, IIT Kharagpur.
 
-A cinematic, dark-first portfolio with full technical case studies for eight projects. The home page
+A cinematic portfolio in two themes, with full technical case studies for eight projects. The home page
 opens on a live 3D environment that separates into four disciplines as the visitor scrolls, and the
 lead projects each carry a 3D illustration of how they work. Built with React, Vite, TypeScript,
 Tailwind CSS, Three.js, GSAP and Motion. No backend, no tracking, no runtime data fetching.
@@ -58,14 +58,15 @@ gzipped, fetched only after the page is idle and only on devices that will use i
 | File | Role |
 |---|---|
 | `src/lib/live3d.ts` | One switch for all 3D: off without WebGL, with reduced motion, with data saver, or if frames stay too slow |
-| `src/three/kit.ts` | Glass, links, packets and glows shared by every scene |
+| `src/three/kit.ts` | Glass, links, packets and glows shared by every scene. The glass is one small shader with its own studio lights, so it needs no environment map |
+| `src/three/look.ts` | How each theme lights the scenes. Scenes name colour roles, never colours |
 | `src/three/world.ts` | The hero environment and its separation into four groups |
 | `src/three/stage.ts` | Connects scroll position to the hero environment |
 | `src/three/scenes/` | The four capability scenes and six project scenes |
-| `src/three/deck.ts` | Draws all ten small scenes with one WebGL context |
+| `src/three/deck.ts` | Draws all ten small scenes with one WebGL context, taking turns |
 | `src/three/loop.ts` | The only animation loop: pauses offscreen, lowers resolution and particle count when slow |
 
-When 3D is off, every scene shows a still from `public/scenes/`. After changing a scene, regenerate
+When 3D is off, every scene shows a still from `public/scenes/dark/` or `light/`. After changing a scene, regenerate
 them with `scripts/posters.mjs`; the file explains how.
 
 GSAP is used under its [standard no-charge license](https://gsap.com/standard-license).
@@ -105,7 +106,7 @@ aritra-portfolio/
 │   │   ├── achievements.ts    # CV-transcribed achievements
 │   │   └── github.ts          # repository highlights
 │   ├── three/                 # the 3D layer, described above
-│   ├── hooks/                 # useTheme, useReducedMotion, useScrollSpy, useRouteScroll
+│   ├── hooks/                 # useReducedMotion, useScrollSpy, useRouteScroll
 │   ├── lib/                   # motion timing, view transitions, highlighter, helpers
 │   ├── styles/index.css       # design tokens, themes, utilities
 │   ├── App.tsx                # shell + routes
@@ -181,7 +182,11 @@ Two differences from Render are handled in the workflow:
 
 ## Design system
 
-Tokens live in the `@theme` block of `src/styles/index.css`. Text uses one scale: label 12 px, meta 13,
+Two themes share one structure: pitch black lit in red and orange (the default), and ivory with green.
+Their tokens sit side by side in `src/styles/index.css`, and the matching 3D lighting in
+`src/three/look.ts`. `src/lib/theme.ts` switches both in the same frame.
+
+Type tokens live in the `@theme` block of `src/styles/index.css`. Text uses one scale: label 12 px, meta 13,
 small 15, body 16 to 17, prose 17 to 18, lead 17 to 19, then four heading steps. Paragraphs are held to
 two reading measures, so nothing spans the full page.
 

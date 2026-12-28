@@ -165,13 +165,12 @@ export function Illustration({
   /** Size of the scene inside the panel. */
   scene: string;
   className?: string;
-  /** Horizontal position of the panel's blue light. */
+  /** Horizontal position of the panel's light. */
   light?: string;
   children?: ReactNode;
 }) {
   return (
     <div
-      data-theme="dark"
       className={cx('scene-panel flex flex-col border-hairline', className)}
       style={{ '--lx': light } as React.CSSProperties}
     >

@@ -1,11 +1,16 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { stop3D } from '@/lib/live3d';
+import { getTheme, onTheme } from '@/lib/theme';
 import { clamp01, createRenderer, damp, disposeTree, Kit, smooth } from '@/three/kit';
 import { lite, loop } from '@/three/loop';
+import { looks } from '@/three/look';
 import { World } from '@/three/world';
 
 gsap.registerPlugin(ScrollTrigger);
+
+/** Pixels drawn per frame at most, about a full HD screen, however large the window is. */
+const PIXELS = 2.3e6;
 
 /** Position in the page from layout alone, so running transforms do not shift it. */
 function layoutBox(el: HTMLElement) {
@@ -23,7 +28,8 @@ function layoutBox(el: HTMLElement) {
  * position drives it, and the page itself scrolls normally throughout.
  */
 export function mountStage(root: HTMLElement, canvas: HTMLCanvasElement, onReady: () => void) {
-  const renderer = createRenderer(canvas, { alpha: false, antialias: !lite });
+  // Dense screens hide jagged edges by themselves; only the others pay for antialiasing.
+  const renderer = createRenderer(canvas, { alpha: false, antialias: !lite && window.devicePixelRatio < 1.5 });
   const kit = new Kit(renderer, lite);
   const world = new World(kit, lite ? 1000 : 3600);
   const docks = [...root.querySelectorAll<HTMLElement>('[data-dock]')];
@@ -40,18 +46,20 @@ export function mountStage(root: HTMLElement, canvas: HTMLCanvasElement, onReady
     top = box.y;
     travel = box.h - height;
     boxes = docks.map(layoutBox);
-    renderer.setPixelRatio(loop.dpr);
+    const dpr = Math.min(loop.dpr, Math.sqrt(PIXELS / (width * height)));
+    renderer.setPixelRatio(dpr);
     renderer.setSize(width, height, false);
     world.resize(width, height);
     world.density(loop.density);
-    kit.focus(world.camera, height * loop.dpr);
+    kit.focus(world.camera, height * dpr);
   };
   measure();
 
   // Scroll story: the kernel separates on the way to the section heading, then
   // each group moves into its card as that card arrives.
   const story = gsap.context(() => {
-    const lag = lite ? 0.35 : 0.9;
+    // Just enough easing to smooth a mouse wheel without trailing behind it.
+    const lag = lite ? 0.12 : 0.22;
     gsap.to(world.state, {
       split: 1,
       ease: 'none',
@@ -73,7 +81,15 @@ export function mountStage(root: HTMLElement, canvas: HTMLCanvasElement, onReady
   }, root);
 
   const amounts = docks.map(() => 0);
-  const step = (time: number, dt: number) => {
+  let owed = 0;
+  let skip = false;
+  const step = (time: number, passed: number) => {
+    // Once every group is in its card only the distance still moves, so half the frames will do.
+    owed += passed;
+    skip = !skip && amounts.every((a) => a > 0.99);
+    if (skip) return;
+    const dt = owed;
+    owed = 0;
     // The canvas is pinned until the stage ends, then scrolls away with it.
     const pinned = Math.min(Math.max(window.scrollY - top, 0), travel) + top;
     const heights = boxes.map((box) => (box.y + box.h / 2 - pinned) / height);
@@ -84,7 +100,7 @@ export function mountStage(root: HTMLElement, canvas: HTMLCanvasElement, onReady
       const x = (box.x + box.w / 2) / width;
       const y = heights[i];
       const left = Math.max(0, y - 0.64);
-      amounts[i] = damp(amounts[i], gone <= 0 ? 0 : clamp01(gone / (gone + left)), 7, dt);
+      amounts[i] = damp(amounts[i], gone <= 0 ? 0 : clamp01(gone / (gone + left)), 12, dt);
       // A group with far to go fades on the way, so it does not cross a card that is being read.
       const hidden = smooth(0.02, 0.22, amounts[i]) * clamp01(left / 0.45);
       Object.assign(world.docks[i], { x: x * 2 - 1, y: 1 - y * 2, amount: amounts[i], hidden });
@@ -106,6 +122,10 @@ export function mountStage(root: HTMLElement, canvas: HTMLCanvasElement, onReady
   resizes.observe(canvas);
   resizes.observe(root);
   const offQuality = loop.onQuality(measure);
+  const offTheme = onTheme(() => {
+    kit.wear(looks[getTheme()]);
+    renderer.render(world.scene, world.camera);
+  });
 
   let live = true;
   let visibility: IntersectionObserver | undefined;
@@ -125,6 +145,7 @@ export function mountStage(root: HTMLElement, canvas: HTMLCanvasElement, onReady
     live = false;
     loop.remove(step);
     offQuality();
+    offTheme();
     story.revert();
     visibility?.disconnect();
     resizes.disconnect();
@@ -132,7 +153,6 @@ export function mountStage(root: HTMLElement, canvas: HTMLCanvasElement, onReady
     canvas.removeEventListener('webglcontextlost', stop3D);
     docks.forEach((dock) => dock.style.removeProperty('--docked'));
     disposeTree(world.scene);
-    kit.env.dispose();
     renderer.dispose();
     renderer.forceContextLoss();
   };

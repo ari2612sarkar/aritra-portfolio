@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { useScroll, useTransform } from 'framer-motion';
+import { useInView, useScroll, useTransform } from 'framer-motion';
 import * as m from 'framer-motion/m';
 import { ArrowDown, Download } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -18,6 +18,7 @@ const profileLink =
 export function Hero() {
   const sectionRef = useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
+  const onScreen = useInView(sectionRef);
 
   // Leaving the hero, the text lifts away and hands the screen to the environment.
   const { scrollYProgress } = useScroll({ target: sectionRef, offset: ['start start', 'end start'] });
@@ -38,6 +39,7 @@ export function Hero() {
     <section
       ref={sectionRef}
       id="hero"
+      data-paused={!onScreen || undefined}
       className="relative flex min-h-svh items-end pt-[39svh] pb-10 sm:pb-32 landscape:items-center landscape:pt-28"
     >
       {/* Keeps the text on a quiet ground wherever the environment drifts. */}
@@ -64,7 +66,7 @@ export function Hero() {
               <SplitText
                 text="what comes next."
                 delay={heroBeat.headline + 0.16}
-                wordClassName="serif-accent text-accent"
+                wordClassName="serif-accent accent-ink"
                 onMount
               />
             </span>

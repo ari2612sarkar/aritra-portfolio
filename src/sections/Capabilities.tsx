@@ -1,3 +1,5 @@
+import { useRef } from 'react';
+import { useInView } from 'framer-motion';
 import { SceneView } from '@/components/SceneView';
 import { SplitText } from '@/components/SplitText';
 import { TransitionLink } from '@/components/TransitionLink';
@@ -25,7 +27,7 @@ export function Capabilities() {
             <SplitText text="One system," />
           </span>
           <span className="block">
-            <SplitText text="four disciplines." wordClassName="serif-accent text-accent" />
+            <SplitText text="four disciplines." wordClassName="serif-accent accent-ink" />
           </span>
         </h2>
         <p className="mt-6 max-w-[27rem] text-lead text-secondary max-sm:max-w-[18rem]">
@@ -87,14 +89,16 @@ const PATHS = [
 
 /** Four paths leave the cards and merge into the thread that opens the projects. */
 function Handoff() {
+  const ref = useRef<HTMLDivElement>(null);
+  const onScreen = useInView(ref);
   return (
-    <div className="container-page" aria-hidden>
+    <div ref={ref} className="container-page" data-paused={!onScreen || undefined} aria-hidden>
       <svg data-handoff viewBox="0 0 100 100" preserveAspectRatio="none" className="ml-[3.5px] block h-40 w-full overflow-visible sm:h-56">
         <defs>
           <linearGradient id="conduit" x1="0" y1="0" x2="0" y2="100" gradientUnits="userSpaceOnUse">
-            <stop offset="0" stopColor="#3b82f6" stopOpacity="0.15" />
-            <stop offset="0.55" stopColor="#43c6f2" stopOpacity="0.6" />
-            <stop offset="1" stopColor="#2dd4bf" />
+            <stop offset="0" stopColor="var(--accent-warm)" stopOpacity="0.15" />
+            <stop offset="0.55" stopColor="var(--accent-warm)" stopOpacity="0.7" />
+            <stop offset="1" stopColor="var(--accent)" />
           </linearGradient>
         </defs>
         {PATHS.map((d) => (

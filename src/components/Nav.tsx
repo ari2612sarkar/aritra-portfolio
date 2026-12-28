@@ -6,8 +6,8 @@ import { Link } from 'react-router-dom';
 import { ButtonLink } from '@/components/Button';
 import { profile } from '@/data/profile';
 import { easeOutExpo } from '@/lib/motion';
+import { toggleTheme, useTheme } from '@/lib/theme';
 import { asset, cx } from '@/lib/utils';
-import type { Theme } from '@/hooks/useTheme';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 /** The numbers match the section headings; 07, Achievements, is reached by scrolling. */
@@ -39,18 +39,15 @@ function Progress() {
 }
 
 export function Nav({
-  theme,
-  onToggleTheme,
   active,
   onStage,
 }: {
-  theme: Theme;
-  onToggleTheme: () => void;
   /** Section in view, or '' on pages without sections. */
   active: string;
-  /** Over the home page's dark opening, which stays dark in either theme. */
+  /** Over the home page's 3D opening. Blurring a moving picture is costly, so the header is plain there. */
   onStage: boolean;
 }) {
+  const theme = useTheme();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const [marker, setMarker] = useState<{ x: number; w: number } | null>(null);
@@ -125,11 +122,12 @@ export function Nav({
       </a>
       <div ref={sentinelRef} className="absolute top-0 h-6 w-px" aria-hidden />
 
-      <header data-theme={onStage && !open ? 'dark' : undefined} className="vt-nav fixed inset-x-0 top-0 z-50 animate-nav-in">
+      <header className="vt-nav fixed inset-x-0 top-0 z-50 animate-nav-in">
         <span
           aria-hidden
           className={cx(
-            'absolute inset-0 border-b border-hairline bg-[color:var(--surface-overlay)] backdrop-blur-lg transition-opacity duration-500',
+            'absolute inset-0 border-b border-hairline transition-opacity duration-300',
+            onStage ? 'bg-surface/95' : 'bg-[color:var(--surface-overlay)] backdrop-blur-lg',
             solid ? 'opacity-100' : 'opacity-0',
           )}
         />
@@ -189,7 +187,7 @@ export function Nav({
             </a>
             <button
               type="button"
-              onClick={onToggleTheme}
+              onClick={toggleTheme}
               aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
               className={iconButton}
             >

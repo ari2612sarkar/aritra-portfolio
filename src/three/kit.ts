@@ -1,7 +1,5 @@
 import {
-  ACESFilmicToneMapping,
   AdditiveBlending,
-  BoxGeometry,
   BufferAttribute,
   BufferGeometry,
   Color,
@@ -13,28 +11,18 @@ import {
   InstancedMesh,
   LineSegments,
   Mesh,
-  MeshBasicMaterial,
-  MeshPhysicalMaterial,
+  NormalBlending,
   Object3D,
   type PerspectiveCamera,
-  PMREMGenerator,
   Points,
-  Scene,
   ShaderMaterial,
+  Vector2,
   Vector3,
   type BufferGeometry as Geometry,
-  type Texture,
   WebGLRenderer,
 } from 'three';
-
-/** Scene colours. Teal is the site's accent; cyan and blue only ever support it. */
-export const palette = {
-  ground: 0x07090d,
-  ink: 0x0d141c,
-  teal: 0x2dd4bf,
-  cyan: 0x43c6f2,
-  blue: 0x3b82f6,
-} as const;
+import { getTheme } from '@/lib/theme';
+import { looks, type Look, type Role } from '@/three/look';
 
 /** The one renderer configuration, so live scenes and their stills match. */
 export function createRenderer(canvas: HTMLCanvasElement, options: { alpha: boolean; antialias: boolean }) {
@@ -44,8 +32,7 @@ export function createRenderer(canvas: HTMLCanvasElement, options: { alpha: bool
     powerPreference: 'high-performance',
     failIfMajorPerformanceCaveat: true,
   });
-  renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.setClearColor(palette.ground, options.alpha ? 0 : 1);
+  renderer.setClearColor(0x000000, options.alpha ? 0 : 1);
   return renderer;
 }
 
@@ -69,69 +56,182 @@ export const smooth = (a: number, b: number, v: number) => {
 /** Frame-rate independent easing towards a target. */
 export const damp = (from: number, to: number, rate: number, dt: number) => lerp(from, to, 1 - Math.exp(-rate * dt));
 
-/** A dark studio with three coloured softboxes. This is what the glass reflects. */
-function studio(renderer: WebGLRenderer): Texture {
-  const scene = new Scene();
-  scene.background = new Color(0x030508);
-  const box = new BoxGeometry();
-  const panel = (color: number, power: number, at: [number, number, number], size: [number, number, number]) => {
-    const mesh = new Mesh(box, new MeshBasicMaterial({ color: new Color(color).multiplyScalar(power), side: DoubleSide }));
-    mesh.position.set(...at);
-    mesh.scale.set(...size);
-    mesh.lookAt(0, 0, 0);
-    scene.add(mesh);
-  };
-  panel(0xd2f6ff, 4.2, [1, 7, 2], [6, 2.2, 0.1]);
-  panel(palette.teal, 5, [-7, 1.5, 2], [1.4, 6, 0.1]);
-  panel(palette.blue, 7, [7, 0, -1.5], [1.6, 7, 0.1]);
-  panel(0xcfe6ff, 2.4, [2.5, 1.5, 8], [3, 0.7, 0.1]);
-  panel(palette.cyan, 1.2, [0, -7, 1], [8, 3, 0.1]);
-
-  const pmrem = new PMREMGenerator(renderer);
-  const texture = pmrem.fromScene(scene, 0.035).texture;
-  pmrem.dispose();
-  scene.traverse((o) => o instanceof Mesh && (o.material as MeshBasicMaterial).dispose());
-  box.dispose();
-  return texture;
-}
-
 export type GlassOptions = {
-  /** Transparent shell rather than dark solid glass. */
+  /** Transparent shell rather than a solid part. */
   clear?: boolean;
-  rim?: number;
+  rim?: Role;
   rimPower?: number;
-  glow?: number;
+  /** How much light gathers along the edges of faces. Lower for large thin plates. */
+  bevel?: number;
   /** Reads a per-instance `aAct` attribute that lights individual instances. */
   instanced?: boolean;
-  opacity?: number;
 };
+
+const GLASS_VERTEX = /* glsl */ `
+  #ifdef LIT
+    attribute float aAct;
+  #endif
+  varying vec3 vAt; varying vec3 vN; varying vec2 vFace; varying float vAct;
+  void main() {
+    vec4 p = vec4(position, 1.0);
+    vec3 n = normal;
+    #ifdef USE_INSTANCING
+      mat3 m = mat3(instanceMatrix);
+      n = m * (n / max(vec3(dot(m[0], m[0]), dot(m[1], m[1]), dot(m[2], m[2])), 1e-8));
+      p = instanceMatrix * p;
+    #endif
+    vAct = 0.0;
+    #ifdef LIT
+      vAct = aAct;
+    #endif
+    p = modelMatrix * p;
+    vAt = p.xyz;
+    vN = mat3(modelMatrix) * n;
+    vFace = uv;
+    gl_Position = projectionMatrix * viewMatrix * p;
+  }
+`;
+
+/**
+ * Glass and ceramic without a lighting engine. The studio is three rectangles
+ * worked out in the shader, which costs a fraction of an environment map, needs
+ * no set-up, and changes colour with the theme.
+ */
+const GLASS_FRAGMENT = /* glsl */ `
+  uniform vec3 uBody, uRim, uGlow, uKey, uLeft, uRight, uGround, uLamp, uLampTint, uInner;
+  uniform float uRimPower, uBevel, uAct, uFade, uPaper, uLampPower, uInnerPower;
+  uniform vec2 uFog;
+  varying vec3 vAt; varying vec3 vN; varying vec2 vFace; varying float vAct;
+
+  // One softbox as it appears reflected along r.
+  float softbox(vec3 r, vec3 dir, vec2 size, float blur) {
+    vec3 side = normalize(cross(vec3(0.0, 0.0, 1.0), dir));
+    vec2 at = abs(vec2(dot(r, side), dot(r, cross(dir, side))));
+    float ahead = dot(r, dir);
+    vec2 edge = 1.0 - smoothstep(size - blur, size + blur, at / max(ahead, 0.001));
+    return edge.x * edge.y * step(0.0, ahead);
+  }
+
+  void main() {
+    vec3 eye = cameraPosition - vAt;
+    float away = length(eye);
+    vec3 v = eye / away;
+    vec3 n = normalize(vN);
+    #ifdef CLEAR
+      n = gl_FrontFacing ? n : -n;
+    #endif
+    vec3 r = reflect(-v, n);
+    float edge = pow(1.0 - min(1.0, abs(dot(n, v))), RIM);
+    float act = vAct + uAct;
+    // Working parts glow from the middle of each face, like a lamp behind frosted glass.
+    float core = 1.0 - smoothstep(0.0, 0.62, length(vFace - 0.5));
+
+    // Polished faces stay dark in the middle and gather light towards their edges.
+    vec2 rim2 = abs(vFace - 0.5);
+    float close = max(rim2.x, rim2.y);
+    float bevel = smoothstep(0.36, 0.49, close) * uBevel;
+    float bloom = smoothstep(0.0, 0.5, close) * uBevel;
+
+    vec3 studio = uKey * softbox(r, vec3(0.139, 0.944, 0.299), vec2(0.72, 0.34), 0.2)
+      + uLeft * softbox(r, vec3(-0.942, 0.202, 0.269), vec2(0.8, 0.3), 0.22)
+      + uRight * softbox(r, vec3(0.978, 0.03, -0.209), vec2(0.85, 0.34), 0.24)
+      + 0.04 * (uLeft * max(0.0, -r.x) + uRight * max(0.0, r.x) + uKey * max(0.0, r.y));
+
+    vec3 l = uLamp - vAt;
+    float gap = dot(l, l);
+    l /= sqrt(gap);
+    float lamp = uLampPower / (1.0 + gap * 0.05);
+    float shine = pow(max(0.0, dot(n, normalize(l + v))), 140.0);
+    vec3 q = uInner - vAt;
+    float gapInner = dot(q, q);
+    float depth = uInnerPower * exp(-gapInner * 0.42);
+    float inner = depth * max(0.0, dot(n, q) / sqrt(gapInner));
+
+    #ifdef CLEAR
+      vec3 color = mix(uRim * (0.4 + uRimPower + act) + studio * 0.6, uRim, uPaper);
+      float a = (mix(0.004, 0.012, uPaper) + edge * 0.3 + dot(studio, vec3(mix(0.018, 0.04, uPaper))) + act * 0.05 + shine * lamp * 0.1) * uFade;
+      gl_FragColor = vec4(mix(1.0 - exp(-color * 1.3), color, uPaper), min(1.0, a));
+    #else
+      float up = n.y * 0.5 + 0.5;
+      vec3 night = uBody * (0.4 + 0.6 * up)
+        + studio * (0.018 + 0.62 * bevel + 0.5 * edge)
+        + uLampTint * lamp * (0.014 * max(0.0, dot(n, l)) + 0.16 * shine)
+        + uGlow * inner * 1.2
+        + uRim * uRimPower * (0.75 * edge + 0.22 * bevel + 0.02 * bloom * bloom) * (1.0 + act)
+        + uGlow * act * (0.05 + 0.34 * core + 0.1 * bevel + 0.5 * edge);
+      vec3 day = mix(uBody, uGlow, clamp(act * (0.6 + 0.4 * core) + depth * 0.75, 0.0, 1.0));
+      // Daylight from the upper left: clear tops, full colour in front, deep green in the shade.
+      float sun = 0.5 * up + 0.5 * max(0.0, dot(n, vec3(-0.35, 0.62, 0.7)));
+      day *= mix(vec3(0.34, 0.47, 0.4), vec3(1.12), smoothstep(0.05, 0.95, sun));
+      day += studio * (0.22 + 0.7 * edge) * (1.0 - 0.4 * min(1.0, act)) + shine * lamp * 0.2;
+      day = mix(day, uRim, min(0.85, edge * (0.35 + uRimPower * 0.75)));
+      vec3 color = mix(1.0 - exp(-night * 1.3), day, uPaper);
+      gl_FragColor = vec4(mix(color, uGround, smoothstep(uFog.x, uFog.y, away)), 1.0);
+    #endif
+    #include <colorspace_fragment>
+  }
+`;
 
 const BEZIER = /* glsl */ `
   attribute vec3 iA; attribute vec3 iB; attribute vec3 iC;
   vec3 bezier(float t) { float k = 1.0 - t; return k * k * iA + 2.0 * k * t * iC + t * t * iB; }
 `;
 const MIX_COLOR = /* glsl */ `
-  uniform vec3 uTeal; uniform vec3 uBlue;
-  vec3 tint(float m) { return mix(uTeal, uBlue, m); }
+  uniform vec3 uPrimary; uniform vec3 uThird; uniform vec3 uHot; uniform float uInk; uniform float uPaper;
+  vec3 tint(float m) { return mix(uPrimary, uThird, m); }
 `;
 
 /** Materials and primitives shared by every scene drawn with one renderer. */
 export class Kit {
-  readonly env: Texture;
   /** Converts world sizes to pixels for points. Set before each render. */
   readonly pixel = { value: 600 };
   /** Dither against banding. Off for stills, where it only makes the file larger. */
   readonly grain = { value: 0.012 };
-  private readonly tints = { uTeal: { value: new Color(palette.teal) }, uBlue: { value: new Color(palette.blue) } };
+  /** One moving lamp, and a light inside the scene that shows between its parts. */
+  readonly lamp = { value: new Vector3(0, 2, 5) };
+  readonly lampPower = { value: 1 };
+  readonly inner = { value: new Vector3() };
+  readonly innerPower = { value: 0 };
+  /** Distance at which parts begin to sink into the ground colour, and where they are gone. */
+  readonly fog = { value: new Vector2(1e4, 2e4) };
 
   readonly renderer: WebGLRenderer;
-  /** Fewer triangles and cheaper materials, for phones. */
+  /** Fewer triangles, for phones. */
   readonly lite: boolean;
 
-  constructor(renderer: WebGLRenderer, lite: boolean) {
+  /** Colours by role. Materials hold these objects, so relighting changes them in place. */
+  private readonly tint = {
+    primary: new Color(),
+    second: new Color(),
+    third: new Color(),
+    ground: new Color(),
+    body: new Color(),
+    base: new Color(),
+    glow: new Color(),
+    hot: new Color(),
+    key: new Color(),
+    left: new Color(),
+    right: new Color(),
+  };
+  private readonly paper = { value: 0 };
+  private readonly ink = { value: 1 };
+  /** Materials that add light on a dark ground and cover it on a pale one. */
+  private readonly inks = new Set<ShaderMaterial>();
+
+  constructor(renderer: WebGLRenderer, lite: boolean, look: Look = looks[getTheme()]) {
     this.renderer = renderer;
     this.lite = lite;
-    this.env = studio(renderer);
+    this.wear(look);
+  }
+
+  /** Relights everything for a theme. Only uniforms and blending change, so nothing is recompiled. */
+  wear(look: Look) {
+    const { tint } = this;
+    for (const role of ['primary', 'second', 'third', 'ground', 'body', 'base', 'glow', 'hot'] as const) tint[role].set(look[role]);
+    for (const box of ['key', 'left', 'right'] as const) tint[box].set(look[box][0]).multiplyScalar(look[box][1]);
+    this.paper.value = look.paper;
+    this.ink.value = look.ink;
+    this.inks.forEach((material) => (material.blending = look.paper ? NormalBlending : AdditiveBlending));
   }
 
   /** Sizes points for a camera and an output height in pixels. */
@@ -139,57 +239,87 @@ export class Kit {
     this.pixel.value = height / (2 * Math.tan((camera.fov * Math.PI) / 360));
   }
 
-  /** Glass: studio reflections, a fresnel rim, and light from inside. */
-  glass({ clear, rim = palette.teal, rimPower = 0.55, glow = palette.teal, instanced, opacity }: GlassOptions = {}) {
-    const material = new MeshPhysicalMaterial({
-      color: clear ? 0x9fdcff : palette.ink,
-      metalness: clear ? 0 : 0.45,
-      roughness: clear ? 0.08 : 0.24,
-      clearcoat: this.lite || clear ? 0 : 1,
-      clearcoatRoughness: 0.12,
-      envMap: this.env,
-      envMapIntensity: clear ? 0.9 : 1.15,
+  /** Uniforms any scene material may use. */
+  private common() {
+    const { tint } = this;
+    return {
+      uPrimary: { value: tint.primary },
+      uThird: { value: tint.third },
+      uHot: { value: tint.hot },
+      uGround: { value: tint.ground },
+      uInk: this.ink,
+      uPaper: this.paper,
+      uPixel: this.pixel,
+      uGrain: this.grain,
+    };
+  }
+
+  /** Solid parts, or a clear shell. `act` lights the whole mesh; `fade` thins a shell out. */
+  glass({ clear, rim = 'primary', rimPower = 0.55, bevel = 1, instanced }: GlassOptions = {}) {
+    const { tint } = this;
+    const act = { value: 0 };
+    const fade = { value: 1 };
+    const material = new ShaderMaterial({
+      vertexShader: GLASS_VERTEX,
+      fragmentShader: GLASS_FRAGMENT,
+      defines: { RIM: clear ? '4.2' : '4.4', ...(clear && { CLEAR: '' }), ...(instanced && { LIT: '' }) },
+      uniforms: {
+        ...this.common(),
+        uBody: { value: rim === 'third' ? tint.base : tint.body },
+        uRim: { value: tint[rim] },
+        uGlow: { value: tint.glow },
+        uKey: { value: tint.key },
+        uLeft: { value: tint.left },
+        uRight: { value: tint.right },
+        uLampTint: { value: tint.second },
+        uLamp: this.lamp,
+        uLampPower: this.lampPower,
+        uInner: this.inner,
+        uInnerPower: this.innerPower,
+        uFog: this.fog,
+        uRimPower: { value: rimPower },
+        uBevel: { value: bevel },
+        uAct: act,
+        uFade: fade,
+      },
       transparent: Boolean(clear),
-      opacity: opacity ?? (clear ? 0.03 : 1),
       depthWrite: !clear,
       side: clear ? DoubleSide : FrontSide,
     });
-    const uniforms = {
-      uRim: { value: new Color(rim).multiplyScalar(rimPower) },
-      uGlow: { value: new Color(glow) },
-      uAct: { value: 0 },
-    };
-    material.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, uniforms);
-      shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', `#include <common>\nvarying float vAct; varying vec2 vFace;\n${instanced ? 'attribute float aAct;' : ''}`)
-        .replace('#include <begin_vertex>', `#include <begin_vertex>\nvAct = ${instanced ? 'aAct' : '0.0'}; vFace = uv;`);
-      shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying float vAct; varying vec2 vFace;\nuniform vec3 uRim; uniform vec3 uGlow; uniform float uAct;')
-        .replace(
-          '#include <emissivemap_fragment>',
-          `#include <emissivemap_fragment>
-          float fres = pow(1.0 - saturate(abs(dot(normal, normalize(vViewPosition)))), ${clear ? '4.6' : '3.6'});
-          float act = vAct + uAct;
-          // Lit cells glow from the middle of each face, like a lamp behind frosted glass.
-          float core = 1.0 - smoothstep(0.0, 0.62, length(vFace - 0.5));
-          totalEmissiveRadiance += uRim * fres * (1.0 + act) + uGlow * act * (0.06 + 0.2 * core + 0.42 * fres);
-          ${clear ? 'diffuseColor.a = min(1.0, diffuseColor.a + fres * 0.34);' : ''}`,
-        );
-    };
-    material.customProgramCacheKey = () => `glass-${clear}-${instanced}`;
-    return Object.assign(material, { act: uniforms.uAct });
+    return Object.assign(material, { act, fade });
+  }
+
+  /** The ground behind a scene: one opaque pass, drawn before anything else. */
+  backdrop(fragmentShader: string, uniforms: Record<string, { value: unknown }>) {
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
+    const mesh = new Mesh(
+      geometry,
+      new ShaderMaterial({
+        vertexShader: 'varying vec2 vAt; void main() { vAt = position.xy; gl_Position = vec4(position.xy, 1.0, 1.0); }',
+        fragmentShader: `${MIX_COLOR} uniform vec3 uGround; uniform float uGrain; varying vec2 vAt;\n${fragmentShader}`,
+        uniforms: { ...this.common(), ...uniforms },
+        depthTest: false,
+        depthWrite: false,
+      }),
+    );
+    mesh.frustumCulled = false;
+    mesh.renderOrder = -1;
+    return mesh;
   }
 
   private shader(vertexShader: string, fragmentShader: string, uniforms: Record<string, { value: unknown }> = {}) {
-    return new ShaderMaterial({
+    const material = new ShaderMaterial({
       vertexShader,
       fragmentShader,
-      uniforms: { ...this.tints, uPixel: this.pixel, uGrain: this.grain, uFade: { value: 1 }, ...uniforms },
+      uniforms: { ...this.common(), uFade: { value: 1 }, ...uniforms },
       transparent: true,
       depthWrite: false,
-      blending: AdditiveBlending,
+      blending: this.paper.value ? NormalBlending : AdditiveBlending,
     });
+    this.inks.add(material);
+    material.addEventListener('dispose', () => this.inks.delete(material));
+    return material;
   }
 
   links(count: number, segments = 26) {
@@ -207,7 +337,7 @@ export class Kit {
         uniform float uFade; varying vec2 vS; varying float vT;
         void main() {
           float ends = smoothstep(0.0, 0.12, vT) * smoothstep(1.0, 0.88, vT);
-          gl_FragColor = vec4(tint(vS.y), vS.x * (0.35 + 0.65 * ends) * uFade);
+          gl_FragColor = vec4(tint(vS.y), vS.x * (0.35 + 0.65 * ends) * uFade * uInk * (1.0 + uPaper * 0.7));
           #include <colorspace_fragment>
         }`,
       ),
@@ -238,7 +368,7 @@ export class Kit {
           float along = pow(vUv.x, 2.2) * smoothstep(1.0, 0.86, vUv.x);
           float head = exp(-pow(length((vUv - vec2(0.86, 0.5)) * vec2(9.0, 5.0)), 2.0));
           float a = (across * along * 0.7 + head) * vS.x;
-          gl_FragColor = vec4(mix(tint(vS.y), vec3(0.85, 1.0, 1.0), head * 0.75), a * uFade);
+          gl_FragColor = vec4(mix(tint(vS.y), uHot, head * 0.75), a * uFade * uInk);
           #include <colorspace_fragment>
         }`,
       ),
@@ -262,7 +392,7 @@ export class Kit {
         uniform float uFade; uniform float uGrain; varying vec2 vS;
         void main() {
           float d = length(gl_PointCoord - 0.5) * 2.0;
-          float a = pow(max(0.0, 1.0 - d), 2.4) * vS.x * uFade;
+          float a = pow(max(0.0, 1.0 - d), 2.4) * vS.x * uFade * uInk * (1.0 - uPaper * 0.35);
           // A little noise keeps wide, faint glows from banding on 8-bit screens.
           a += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * uGrain * step(0.002, a);
           gl_FragColor = vec4(tint(vS.y), max(0.0, a));
@@ -305,7 +435,7 @@ export class Links extends LineSegments<InstancedBufferGeometry, ShaderMaterial>
     this.frustumCulled = false;
   }
 
-  /** `strength` is opacity; `mix` runs from teal to blue. */
+  /** `strength` is opacity; `mix` runs from the primary role to the third. */
   set(i: number, a: Vector3, c: Vector3, b: Vector3, strength: number, mix = 0) {
     a.toArray(this.attrs.iA.array, i * 3);
     b.toArray(this.attrs.iB.array, i * 3);

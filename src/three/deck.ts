@@ -1,5 +1,7 @@
 import { stop3D } from '@/lib/live3d';
+import { getTheme, onTheme } from '@/lib/theme';
 import { createRenderer, Kit } from '@/three/kit';
+import { looks } from '@/three/look';
 import { lite, loop } from '@/three/loop';
 import { Vignette, type SceneName } from '@/three/scenes';
 
@@ -10,6 +12,8 @@ type Item = {
   visible: boolean;
   width: number;
   height: number;
+  /** Time not yet shown, because this scene sat out a frame. */
+  owed: number;
   onReady?: () => void;
 };
 
@@ -20,10 +24,16 @@ type Item = {
  */
 class Deck {
   private readonly surface = document.createElement('canvas');
-  private readonly renderer = createRenderer(this.surface, { alpha: true, antialias: !lite });
+  private readonly renderer = createRenderer(this.surface, { alpha: true, antialias: !lite && window.devicePixelRatio < 1.5 });
   private readonly kit = new Kit(this.renderer, lite);
   private readonly items = new Map<HTMLCanvasElement, Item>();
   private readonly offQuality = loop.onQuality(() => this.items.forEach((item) => this.size(item)));
+  private readonly offTheme = onTheme(() => {
+    this.kit.wear(looks[getTheme()]);
+    this.items.forEach((item) => item.onReady ?? this.draw(item, this.time, 0));
+  });
+  private frame = 0;
+  private time = 0;
   private readonly resizes = new ResizeObserver((entries) => entries.forEach((e) => this.size(this.items.get(e.target as HTMLCanvasElement))));
   private readonly sight = new IntersectionObserver((entries) => {
     for (const e of entries) {
@@ -43,7 +53,7 @@ class Deck {
     const paint = canvas.getContext('2d');
     if (!paint) return () => {};
     const vignette = new Vignette(this.kit, name);
-    const item: Item = { canvas, paint, vignette, visible: false, width: 1, height: 1, onReady };
+    const item: Item = { canvas, paint, vignette, visible: false, width: 1, height: 1, owed: 0, onReady };
     this.items.set(canvas, item);
     this.size(item);
     this.resizes.observe(canvas);
@@ -94,33 +104,44 @@ class Deck {
     else loop.remove(this.step);
   }
 
+  /** Scenes take turns, so each runs at half the page's rate. The one under the pointer gets every frame. */
   private readonly step = (time: number, dt: number) => {
-    const { renderer, surface, kit } = this;
+    this.frame++;
+    this.time = time;
+    let turn = this.frame;
     for (const item of this.items.values()) {
       if (!item.visible) continue;
-      const { canvas, paint, vignette, width, height } = item;
-      vignette.frame(time, dt);
-      kit.focus(vignette.camera, height);
-      renderer.setViewport(0, 0, width, height);
-      renderer.setScissor(0, 0, width, height);
-      renderer.render(vignette.scene, vignette.camera);
-      if (canvas.width !== width || canvas.height !== height) {
-        canvas.width = width;
-        canvas.height = height;
-      } else paint.clearRect(0, 0, width, height);
-      paint.drawImage(surface, 0, surface.height - height, width, height, 0, 0, width, height);
-      item.onReady?.();
-      item.onReady = undefined;
+      item.owed += dt;
+      if (turn++ % 2 && !item.vignette.hover.on && !item.onReady) continue;
+      this.draw(item, time, item.owed);
+      item.owed = 0;
     }
   };
+
+  private draw(item: Item, time: number, dt: number) {
+    const { renderer, surface, kit } = this;
+    const { canvas, paint, vignette, width, height } = item;
+    vignette.frame(time, dt);
+    kit.focus(vignette.camera, height);
+    renderer.setViewport(0, 0, width, height);
+    renderer.setScissor(0, 0, width, height);
+    renderer.render(vignette.scene, vignette.camera);
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    } else paint.clearRect(0, 0, width, height);
+    paint.drawImage(surface, 0, surface.height - height, width, height, 0, 0, width, height);
+    item.onReady?.();
+    item.onReady = undefined;
+  }
 
   dispose() {
     loop.remove(this.step);
     this.offQuality();
+    this.offTheme();
     this.resizes.disconnect();
     this.sight.disconnect();
     this.surface.removeEventListener('webglcontextlost', stop3D);
-    this.kit.env.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
   }

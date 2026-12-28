@@ -1,19 +1,19 @@
 import { CylinderGeometry, Mesh, TorusGeometry, Vector3, type Group } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { bow, damp, lerp, palette, seeded, smooth, traffic, type Kit } from '@/three/kit';
+import { bow, damp, lerp, seeded, smooth, traffic, type Kit } from '@/three/kit';
 import type { Built } from '@/three/scenes';
 
 const hexagon = (r: number, h: number) => new CylinderGeometry(r, r, h, 6);
-const block = (kit: Kit, w: number, h: number, d: number, r = 0.05) => new RoundedBoxGeometry(w, h, d, kit.lite ? 2 : 4, r);
+const block = (w: number, h: number, d: number, r = 0.05) => new RoundedBoxGeometry(w, h, d, 2, r);
 
 /** An orchestrator hands work to agents; agents call their tools and report back. */
 export function agents(kit: Kit, root: Group): Built {
   const AGENTS = 6;
   const TOOLS = 2;
   const hub = new Mesh(hexagon(0.62, 0.5), kit.glass({ rimPower: 0.9 }));
-  const shell = new Mesh(hexagon(1.02, 0.86), kit.glass({ clear: true, rim: palette.cyan }));
+  const shell = new Mesh(hexagon(1.02, 0.86), kit.glass({ clear: true, rim: 'second' }));
   const units = kit.solids(hexagon(0.36, 0.28), AGENTS, { rimPower: 0.8 });
-  const tools = kit.solids(block(kit, 0.26, 0.26, 0.26), AGENTS * TOOLS, { rim: palette.blue, rimPower: 0.9 });
+  const tools = kit.solids(block(0.26, 0.26, 0.26), AGENTS * TOOLS, { rim: 'third', rimPower: 0.9 });
   const links = kit.links(AGENTS * (1 + TOOLS) + AGENTS);
   const run = traffic(kit, links, 22, 0.95);
   const glows = kit.glows(AGENTS + 1);
@@ -86,11 +86,11 @@ export function agents(kit: Kit, root: Group): Built {
 export function backend(kit: Kit, root: Group): Built {
   const SERVICES = 4;
   const REPLICAS = 4;
-  const gateway = new Mesh(block(kit, 2.5, 0.26, 1.3, 0.09), kit.glass({ rimPower: 0.9 }));
+  const gateway = new Mesh(block(2.5, 0.26, 1.3, 0.09), kit.glass({ rimPower: 0.9 }));
   gateway.position.y = 1.55;
-  const deck = kit.solids(block(kit, 1.2, 0.1, 1.2), SERVICES, { clear: true, rim: palette.cyan, rimPower: 0.8 });
-  const pods = kit.solids(block(kit, 0.42, 0.42, 0.42, 0.07), SERVICES * REPLICAS, { rimPower: 0.55 });
-  const stores = kit.solids(new CylinderGeometry(0.5, 0.5, 0.17, kit.lite ? 24 : 40), 9, { rim: palette.blue, rimPower: 0.9 });
+  const deck = kit.solids(block(1.2, 0.1, 1.2), SERVICES, { clear: true, rim: 'second', rimPower: 0.8 });
+  const pods = kit.solids(block(0.42, 0.42, 0.42, 0.07), SERVICES * REPLICAS, { rimPower: 0.55 });
+  const stores = kit.solids(new CylinderGeometry(0.5, 0.5, 0.17, kit.lite ? 24 : 40), 9, { rim: 'third', rimPower: 0.9 });
   const links = kit.links(SERVICES + SERVICES * 2);
   const run = traffic(kit, links, 20, 1.15, 0.1);
   const glows = kit.glows(SERVICES + 1);
@@ -176,14 +176,14 @@ export function data(kit: Kit, root: Group): Built {
     phase: random() * 6.28,
   }));
   const gates = GATES.map((x, i) => {
-    const gate = new Mesh(new TorusGeometry(1.32 - i * 0.24, 0.055, kit.lite ? 8 : 14, kit.lite ? 40 : 72), kit.glass({ rim: i === 2 ? palette.teal : palette.blue, rimPower: 1.1 }));
+    const gate = new Mesh(new TorusGeometry(1.32 - i * 0.24, 0.055, kit.lite ? 8 : 14, kit.lite ? 40 : 72), kit.glass({ rim: i === 2 ? 'primary' : 'third', rimPower: 1.1 }));
     gate.position.x = x;
     gate.rotation.y = Math.PI / 2;
     root.add(gate);
     return gate;
   });
-  const cells = kit.solids(block(kit, 0.34, 0.34, 0.34, 0.05), COLUMNS * ROWS * 3, { rimPower: 0.5 });
-  const base = new Mesh(block(kit, 2.3, 0.1, 1.7), kit.glass({ clear: true, rim: palette.cyan }));
+  const cells = kit.solids(block(0.34, 0.34, 0.34, 0.05), COLUMNS * ROWS * 3, { rimPower: 0.5 });
+  const base = new Mesh(block(2.3, 0.1, 1.7), kit.glass({ clear: true, rim: 'second' }));
   base.position.set(3, -0.78, 0);
   root.add(records, cells, base);
 
@@ -244,9 +244,9 @@ export function learning(kit: Kit, root: Group): Built {
       node.push({ layer, at, act: 0 });
     }
   });
-  const cubes = kit.solids(block(kit, 0.24, 0.24, 0.24, 0.05), node.length, { rimPower: 0.6 });
+  const cubes = kit.solids(block(0.24, 0.24, 0.24, 0.05), node.length, { rimPower: 0.6 });
   const plates = LAYERS.slice(0, 4).map((size, layer) => {
-    const plate = new Mesh(block(kit, 0.05, size * 0.52 + 0.3, size * 0.52 + 0.3, 0.02), kit.glass({ clear: true, rim: palette.blue, rimPower: 0.7 }));
+    const plate = new Mesh(block(0.05, size * 0.52 + 0.3, size * 0.52 + 0.3, 0.02), kit.glass({ clear: true, rimPower: 0.5 }));
     plate.position.x = (layer - 2) * 1.72;
     root.add(plate);
     return plate;

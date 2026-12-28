@@ -1,4 +1,6 @@
+import type { Theme } from '@/lib/theme';
 import { createRenderer, Kit } from '@/three/kit';
+import { looks } from '@/three/look';
 import { Vignette, type SceneName } from '@/three/scenes';
 import { World } from '@/three/world';
 
@@ -6,12 +8,12 @@ import { World } from '@/three/world';
 export function still(
   canvas: HTMLCanvasElement,
   name: SceneName | 'world',
-  { width, height, time, split = 0, travel = 0 }: { width: number; height: number; time: number; split?: number; travel?: number },
+  { theme, width, height, time, split = 0, travel = 0 }: { theme: Theme; width: number; height: number; time: number; split?: number; travel?: number },
 ) {
   const world = name === 'world';
   const renderer = createRenderer(canvas, { alpha: !world, antialias: true });
   renderer.setSize(width, height, false);
-  const kit = new Kit(renderer, false);
+  const kit = new Kit(renderer, false, looks[theme]);
   kit.grain.value = 0;
   const view = world ? new World(kit, width < height ? 1600 : 3600) : new Vignette(kit, name);
   view.resize(width, height);

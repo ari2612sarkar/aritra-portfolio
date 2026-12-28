@@ -30,7 +30,7 @@ export function Contact() {
           <span className="block">
             <SplitText text="Let’s build something" />
           </span>
-          <SplitText text="that holds up." delay={0.12} wordClassName="serif-accent text-accent" />
+          <SplitText text="that holds up." delay={0.12} wordClassName="serif-accent accent-ink" />
         </SectionHeader>
 
         {/* The address is plain text, so it can be selected as well as clicked or copied. */}

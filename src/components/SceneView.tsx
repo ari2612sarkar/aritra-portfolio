@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { stop3D, useLive3D } from '@/lib/live3d';
+import { useTheme } from '@/lib/theme';
 import { asset, cx } from '@/lib/utils';
 import type { SceneName } from '@/three/scenes';
 
@@ -12,6 +13,7 @@ export function SceneView({ name, className }: { name: SceneName; className?: st
   const boxRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const live = useLive3D();
+  const theme = useTheme();
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -47,18 +49,18 @@ export function SceneView({ name, className }: { name: SceneName; className?: st
   return (
     <div ref={boxRef} className={cx('relative', className)} aria-hidden>
       <img
-        src={asset(`scenes/${name}.webp`)}
+        src={asset(`scenes/${theme}/${name}.webp`)}
         alt=""
         width={880}
         height={550}
         loading="lazy"
         decoding="async"
-        className={cx('absolute inset-0 h-full w-full object-contain transition-opacity duration-700', ready && 'opacity-0')}
+        className={cx('absolute inset-0 h-full w-full object-contain transition-opacity duration-500', ready && 'opacity-0')}
       />
       {live && (
         <canvas
           ref={canvasRef}
-          className={cx('absolute inset-0 h-full w-full transition-opacity duration-700', !ready && 'opacity-0')}
+          className={cx('absolute inset-0 h-full w-full transition-opacity duration-500', !ready && 'opacity-0')}
         />
       )}
     </div>

@@ -12,7 +12,7 @@ export function Comparison({ data, limit }: { data: ComparisonData; limit?: numb
           {data.before}
         </span>
         <span className="flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-accent" aria-hidden />
+          <span className="h-2 w-2 rounded-full accent-fill" aria-hidden />
           {data.after}
         </span>
       </div>
@@ -29,7 +29,7 @@ export function Comparison({ data, limit }: { data: ComparisonData; limit?: numb
                 <dd key={i} className="mt-2 grid grid-cols-[1fr_6.25rem] items-center gap-3">
                   <span className="h-1.5 overflow-hidden rounded-full bg-hairline" aria-hidden>
                     <m.span
-                      className={`block h-full origin-left rounded-full ${i ? 'bg-accent' : 'bg-tertiary'}`}
+                      className={`block h-full origin-left rounded-full ${i ? 'accent-fill' : 'bg-tertiary'}`}
                       style={{ width: `${(side.amount / max) * 100}%` }}
                       initial={{ scaleX: 0 }}
                       whileInView={{ scaleX: 1 }}

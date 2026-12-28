@@ -1,5 +1,4 @@
 import {
-  AmbientLight,
   BufferAttribute,
   BufferGeometry,
   CylinderGeometry,
@@ -8,18 +7,21 @@ import {
   LineLoop,
   Mesh,
   PerspectiveCamera,
-  PointLight,
   Points,
   Quaternion,
   Scene,
+  Vector2,
   Vector3,
   type ShaderMaterial,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { clamp01, damp, disposeTree, lerp, palette, seeded, smooth, type Kit } from '@/three/kit';
+import { clamp01, damp, disposeTree, lerp, seeded, smooth, type Kit } from '@/three/kit';
 
 /**
  * The hero environment.
+ *
+ * It names colour roles only; the theme decides whether they are red and orange
+ * light in the dark or green ink on ivory.
  *
  * A kernel of 64 glass compute cells sits at the centre. Unordered data arrives
  * from the left, passes through it and leaves in ordered lanes. Agents and
@@ -38,6 +40,9 @@ const NODES = 12;
 const NODE_LINKS = 10;
 const GROUP_LINKS = 6;
 const LINKS = NODES + NODE_LINKS + GROUP_LINKS;
+/** Distant systems of a few parts each. They only move with the camera, which is what gives the space its depth. */
+const FAR = 13;
+const FAR_PARTS = 5;
 const PAIRS = [[0, 1], [1, 3], [3, 2], [2, 0], [0, 3], [1, 2]] as const;
 
 /** Where sixteen cells sit once a group has its own form. */
@@ -87,8 +92,7 @@ export class World {
   private readonly stream: Points<BufferGeometry, ShaderMaterial>;
   private readonly rings: LineLoop<BufferGeometry, ShaderMaterial>[] = [];
   private readonly orbits = new Group();
-  private readonly cursorLight = new PointLight(palette.cyan, 26, 16, 1.6);
-  private readonly coreLight = new PointLight(palette.teal, 14, 9, 1.6);
+  private readonly backdrop;
 
   private readonly cell = Array.from({ length: CELLS ** 3 }, (_, n) => {
     const x = n % CELLS;
@@ -109,7 +113,7 @@ export class World {
   private readonly pair: [number, number][];
 
   /** Out-of-focus lights in front of and behind the kernel, for depth. */
-  private readonly motes = Array.from({ length: 90 }, () => ({ x: 0, y: 0, z: 0, size: 0, seed: 0 }));
+  private readonly motes = Array.from({ length: 64 }, () => ({ x: 0, y: 0, z: 0, size: 0, seed: 0 }));
 
   private readonly core = new Vector3();
   private coreScale = 1;
@@ -131,13 +135,31 @@ export class World {
       c.size = 0.66 + random() * 0.4;
     }
 
-    scene.add(new AmbientLight(0x9fc4ff, 0.25), this.cursorLight, this.coreLight);
+    kit.fog.value.set(16, 42);
+    this.backdrop = kit.backdrop(
+      /* glsl */ `
+      uniform vec2 uCore; uniform float uAspect; uniform float uQuiet;
+      void main() {
+        vec2 reach = vec2(uAspect, 1.0);
+        float near = length((vAt - uCore) * reach);
+        float low = length((vAt - uCore + vec2(0.25, 0.75)) * reach);
+        // One pool of light behind the kernel, a second, warmer one beneath it.
+        float a = exp(-near * near * mix(2.6, 1.15, uPaper)) * mix(0.024, 0.12, uPaper) * (0.55 + 0.45 * uQuiet);
+        float b = exp(-low * low * mix(1.8, 0.8, uPaper)) * mix(0.007, 0.16, uPaper);
+        vec3 color = mix(uGround + uPrimary * a * 0.62 + uThird * b * 0.5, mix(mix(uGround, uPrimary, a), uThird, b), uPaper);
+        gl_FragColor = vec4(color, 1.0);
+        #include <colorspace_fragment>
+        gl_FragColor.rgb += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * uGrain;
+      }`,
+      { uCore: { value: new Vector2() }, uAspect: { value: 1.6 }, uQuiet: { value: 1 } },
+    );
+    scene.add(this.backdrop, this.buildDistance(random));
 
-    const segments = kit.lite ? 2 : 4;
+    const segments = kit.lite ? 2 : 3;
     this.cells = kit.solids(new RoundedBoxGeometry(0.46, 0.46, 0.46, segments, 0.09), this.cell.length, { rimPower: 0.5 });
     scene.add(this.cells);
 
-    this.shell = new Mesh(new RoundedBoxGeometry(3.1, 3.3, 3.1, segments + 3, 0.34), kit.glass({ clear: true, rim: palette.cyan, rimPower: 0.4 }));
+    this.shell = new Mesh(new RoundedBoxGeometry(3.1, 3.3, 3.1, 5, 0.34), kit.glass({ clear: true, rimPower: 0.4 }));
     scene.add(this.shell);
 
     // Three orbits. Agents, services and stores ride them.
@@ -157,9 +179,9 @@ export class World {
       spin: random() * 6,
     }));
     this.nodes = [
-      kit.solids(new CylinderGeometry(0.2, 0.2, 0.16, 6), 4, { rim: palette.teal, rimPower: 0.9 }),
-      kit.solids(new RoundedBoxGeometry(0.42, 0.13, 0.42, segments, 0.04), 8, { rim: palette.cyan, rimPower: 0.7 }),
-      kit.solids(new CylinderGeometry(0.17, 0.17, 0.09, kit.lite ? 18 : 32), 12, { rim: palette.blue, rimPower: 1 }),
+      kit.solids(new CylinderGeometry(0.2, 0.2, 0.16, 6), 4, { rim: 'primary', rimPower: 0.9 }),
+      kit.solids(new RoundedBoxGeometry(0.42, 0.13, 0.42, segments, 0.04), 8, { rim: 'second', rimPower: 0.7 }),
+      kit.solids(new CylinderGeometry(0.17, 0.17, 0.09, kit.lite ? 18 : 32), 12, { rim: 'third', rimPower: 1 }),
     ];
     scene.add(...this.nodes);
     for (const [radius, rx, ry, rz] of tilts) {
@@ -207,12 +229,43 @@ export class World {
     scene.add(this.links, this.packets, this.glows);
 
     this.stream = this.buildStream(particles, random);
-    this.air = kit.glows(this.motes.length + 2);
+    this.air = kit.glows(this.motes.length);
     this.motes.forEach((_, i) => {
       const depth = random();
-      this.motes[i] = { x: random() * 2 - 1, y: random() * 2 - 1, z: lerp(-16, 7, depth), size: 0.05 + depth ** 5 * 0.9, seed: random() * 6.28 };
+      this.motes[i] = { x: random() * 2 - 1, y: random() * 2 - 1, z: lerp(-16, 7, depth), size: 0.05 + depth ** 5 * 0.7, seed: random() * 6.28 };
     });
     scene.add(this.stream, this.air);
+  }
+
+  /** Small systems far behind the kernel, linked to each other and sinking into the ground colour. */
+  private buildDistance(random: () => number) {
+    const group = new Group();
+    const parts = this.kit.solids(new RoundedBoxGeometry(0.5, 0.5, 0.5, 1, 0.08), FAR * FAR_PARTS, { rim: 'second', rimPower: 0.35 });
+    const links = this.kit.links(FAR, 20);
+    const at = Array.from({ length: FAR }, (_, i) => {
+      const depth = lerp(-8, -19, (i * 0.618) % 1);
+      const reach = (DISTANCE - depth) / DISTANCE;
+      // Around the edges of the frame, so nothing sits behind the text.
+      const angle = (i / FAR) * Math.PI * 2 + random() * 0.3;
+      const y = Math.sin(angle);
+      // Lower at the top than at the bottom, to stay clear of the header.
+      return new Vector3(Math.cos(angle) * (6 + random() * 2.6) * reach, y * (y > 0 ? 2.4 + random() * 0.8 : 3 + random() * 1.6) * reach, depth);
+    });
+    at.forEach((p, i) => {
+      const size = 0.5 + random() * 0.6;
+      for (let k = 0; k < FAR_PARTS; k++) {
+        const n = i * FAR_PARTS + k;
+        const s = size * (k ? 0.55 + random() * 0.4 : 1.3);
+        parts.place(n, p.x + (k ? (random() - 0.5) * 2.4 : 0), p.y + (k ? (random() - 0.5) * 1.8 : 0), p.z + (k ? (random() - 0.5) * 2 : 0), s, s, s, random() * 0.6, random() * 1.6, 0);
+        parts.light(n, random() ** 4 * 0.6);
+      }
+      const to = at[(i + 1) % FAR];
+      links.set(i, p, new Vector3().addVectors(p, to).multiplyScalar(0.46), to, 0.07, 0.6);
+    });
+    parts.commit();
+    links.commit();
+    group.add(parts, links);
+    return group;
   }
 
   /** Unordered on the way in, ordered on the way out. Runs entirely on the GPU. */
@@ -323,9 +376,9 @@ export class World {
     this.view.x = damp(this.view.x, this.pointer.x, 2.4, dt);
     this.view.y = damp(this.view.y, this.pointer.y, 2.4, dt);
     this.camera.position.set(
-      Math.sin(time * 0.11) * 0.5 + this.view.x * 0.75 - travel * 0.4,
-      Math.sin(time * 0.083 + 1) * 0.28 - this.view.y * 0.45 + travel * 0.5,
-      DISTANCE - Math.sin(split * Math.PI) * 1.7,
+      Math.sin(time * 0.11) * 0.5 + this.view.x * 0.85 - travel * 1.5,
+      Math.sin(time * 0.083 + 1) * 0.28 - this.view.y * 0.5 + travel * 1.1,
+      DISTANCE - Math.sin(split * Math.PI) * 2.6,
     );
     this.camera.lookAt(this.view.x * 0.12, 0, 0);
 
@@ -334,12 +387,12 @@ export class World {
     this.placeNodes(time, dt);
     this.placeLinks(time, dt, quiet);
 
-    this.placeAir(time, w, h, quiet);
+    this.placeAir(time, w, h);
 
     this.shell.position.copy(this.core);
     this.shell.rotation.set(0.42 + Math.sin(time * 0.13) * 0.1, -time * 0.05 + 0.5, 0.12);
     this.shell.scale.setScalar(this.coreScale * (1 + split * 1.3));
-    this.shell.material.opacity = 0.03 * quiet;
+    this.shell.material.fade.value = quiet;
     this.shell.visible = split < 0.5;
 
     this.orbits.position.copy(this.core);
@@ -350,9 +403,17 @@ export class World {
       ring.visible = quiet > 0.02;
     });
 
-    this.cursorLight.position.set(this.view.x * w * 0.9, -this.view.y * h * 0.9, 4.5);
-    this.coreLight.position.copy(this.core).setZ(1.6);
-    this.coreLight.intensity = 12 + Math.sin(time * 0.9) * 4;
+    const { kit } = this;
+    kit.lamp.value.set(this.view.x * w * 0.9, -this.view.y * h * 0.9, 4.5);
+    kit.inner.value.copy(this.core);
+    kit.innerPower.value = (0.75 + 0.2 * Math.sin(time * 0.9)) * quiet * quiet;
+
+    this.camera.updateMatrixWorld();
+    const ground = this.backdrop.material.uniforms;
+    this.local.copy(this.core).project(this.camera);
+    ground.uCore.value.set(this.local.x, this.local.y);
+    ground.uAspect.value = this.aspect;
+    ground.uQuiet.value = quiet;
 
     const u = this.stream.material.uniforms;
     u.uTime.value = time;
@@ -361,7 +422,7 @@ export class World {
     u.uSpan.value = Math.max(8, w * 2.1);
   }
 
-  private placeAir(time: number, w: number, h: number, quiet: number) {
+  private placeAir(time: number, w: number, h: number) {
     this.motes.forEach((m, i) => {
       const reach = (DISTANCE - m.z) / DISTANCE;
       this.local.set(
@@ -372,12 +433,6 @@ export class World {
       const side = this.wide && m.x < 0 ? 0.45 : 1;
       this.air.set(i, this.local, m.size, (m.size > 0.3 ? 0.07 : 0.4) * side * (0.6 + 0.4 * Math.sin(time * 0.4 + m.seed)), m.seed / 6.28);
     });
-    // Atmosphere: a deep blue behind the kernel and a teal closer in.
-    const n = this.motes.length;
-    this.local.set(this.core.x + 1.2, this.core.y + 0.8, -6);
-    this.air.set(n, this.local, 21 * this.coreScale, 0.2, 0.95);
-    this.local.set(this.core.x - 0.6, this.core.y - 1.6, -3);
-    this.air.set(n + 1, this.local, 11 * this.coreScale, 0.12 * quiet + 0.05, 0.1);
     this.air.commit();
   }
 
@@ -386,7 +441,8 @@ export class World {
     const spreadY = this.wide ? h * 0.42 : h * 0.4;
     this.centres.forEach((centre, g) => {
       const x = g % 2 ? spreadX : -spreadX;
-      const y = g < 2 ? spreadY : -spreadY;
+      // On phones the text sits between the pairs, a little below the middle.
+      const y = g < 2 ? spreadY : this.wide ? -spreadY : -h * 0.58;
       const dock = this.docks[g];
       const d = smooth(0, 1, dock.amount);
       centre.set(
@@ -452,6 +508,7 @@ export class World {
     const [agents, services, stores] = this.nodes;
     const { split } = this.state;
     const p = smooth(0.15, 0.95, split);
+    const { w, h } = this.extent();
     const radii = [2.75, 3.55, 4.5];
     this.node.forEach((n, i) => {
       n.act = damp(n.act, 0, 1.6, dt);
@@ -466,7 +523,9 @@ export class World {
         lerp(this.local.y, centre.y + Math.sin(a * 2) * near * 0.6, p),
         lerp(this.local.z, Math.sin(a * 2 + 1) * 0.7, p),
       );
-      const s = n.size * this.coreScale * (1 - smooth(0.4, 0.9, dock)) * (1 - this.docks[n.group].hidden) * lerp(1, 0.7, p);
+      // Parts shrink away before their orbit takes them behind the headline or, on phones, the header.
+      const clear = lerp(this.wide ? smooth(0.1, 0.24, n.at.x / w) : 1 - smooth(0.7, 0.82, n.at.y / h), 1, p);
+      const s = clear * n.size * this.coreScale * (1 - smooth(0.4, 0.9, dock)) * (1 - this.docks[n.group].hidden) * lerp(1, 0.7, p);
       const tilt = Math.sin(time * 0.4 + n.spin) * 0.35;
       const { x, y, z } = n.at;
       const k = Math.floor(i / 3);

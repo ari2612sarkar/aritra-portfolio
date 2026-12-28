@@ -1,5 +1,5 @@
-import { AmbientLight, Group, PerspectiveCamera, PointLight, Scene } from 'three';
-import { damp, disposeTree, palette, type Kit } from '@/three/kit';
+import { Group, PerspectiveCamera, Scene } from 'three';
+import { damp, disposeTree, type Kit } from '@/three/kit';
 import { agents, backend, data, learning } from '@/three/scenes/capabilities';
 import { forgegpt, inference, productiq, ragent, routing, tenderlens } from '@/three/scenes/projects';
 
@@ -26,12 +26,13 @@ export class Vignette {
   /** Pointer inside the card, -1 to 1, and whether it is there at all. */
   readonly hover = { x: 0, y: 0, on: 0 };
   private readonly root = new Group();
-  private readonly light = new PointLight(palette.cyan, 30, 20, 1.5);
+  private readonly kit: Kit;
   private readonly eased = { x: 0, y: 0, on: 0 };
   private readonly built: Built;
 
   constructor(kit: Kit, name: SceneName) {
-    this.scene.add(new AmbientLight(0x9fc4ff, 0.35), this.light, this.root);
+    this.kit = kit;
+    this.scene.add(this.root);
     this.built = builders[name](kit, this.root);
   }
 
@@ -50,8 +51,8 @@ export class Vignette {
     eased.on = damp(eased.on, hover.on, 4, dt);
     const [x, y] = this.built.view;
     this.root.rotation.set(x + eased.y * 0.16 + Math.sin(time * 0.31) * 0.025, y + eased.x * 0.26 + Math.sin(time * 0.23) * 0.07, 0);
-    this.light.position.set(eased.x * 4, 2.5 - eased.y * 3, 5);
-    this.light.intensity = 26 + eased.on * 34;
+    this.kit.lamp.value.set(eased.x * 4, 2.5 - eased.y * 3, 5);
+    this.kit.lampPower.value = 0.8 + eased.on * 1.2;
     this.built.step(time, dt, eased.on);
   }
 
