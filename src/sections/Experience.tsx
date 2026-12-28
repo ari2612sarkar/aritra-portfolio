@@ -148,7 +148,7 @@ export function Experience() {
   return (
     <Section
       id="experience"
-      index="02"
+      index="03"
       title="Experience"
       lead="Five internships and a research fellowship, across backend, GenAI, document systems and energy research. Open a role to see what I worked on."
       aside={

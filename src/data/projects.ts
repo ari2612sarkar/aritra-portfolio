@@ -9,6 +9,7 @@
  *
  * No project in this file claims users, customers, revenue or production traffic.
  */
+import type { SceneName } from '@/three/scenes';
 
 export type CaseStudyMetric = {
   label: string;
@@ -43,8 +44,8 @@ export type Project = {
   tagline: string;
   category: string;
   period: string;
-  /** Shown full width at the top of the projects section. */
-  lead?: boolean;
+  /** A 3D illustration of how the project works, for the projects that lead the page. */
+  visual?: { scene: SceneName; layout: 'banner' | 'split' | 'stack' | 'panorama'; caption: string };
   repo: string;
   liveUrl?: string;
   liveLabel?: string;
@@ -102,7 +103,12 @@ export const projects: Project[] = [
       'TypeScript',
       'Tailwind',
     ],
-    lead: true,
+    visual: {
+      scene: 'tenderlens',
+      layout: 'banner',
+      caption:
+        'Two agents quote exact lines from the tender. Code checks every quote against its page before a rule reads it.',
+    },
     flow: ['Extract text', 'Two agents', 'Verify quotes', 'Apply rules', 'Report'],
     problem:
       'A government tender on GeM or CPPP is a 10–200 page bilingual PDF with the eligibility rules (turnover thresholds, similar-work experience, certifications, MSE and startup exemptions) buried in annexures and boilerplate. A small firm has to read all of it just to learn whether it is allowed to bid.',
@@ -239,7 +245,12 @@ export const projects: Project[] = [
       'SQLite',
       'Streamlit',
     ],
-    lead: true,
+    visual: {
+      scene: 'ragent',
+      layout: 'split',
+      caption:
+        'A query pulls its nearest passages and a reranker puts them in order. When nothing is close, the system declines to answer.',
+    },
     flow: ['Analyse query', 'Route', 'Retrieve', 'Grade', 'Answer or refuse'],
     problem:
       'A naive RAG pipeline answers every question the same way: embed, retrieve top-k, generate. It cannot tell a follow-up from a new question, cannot tell "summarise this document" from "compare these two", and, most damagingly, cannot tell weak retrieval from good retrieval, so it answers confidently from irrelevant passages.',
@@ -388,6 +399,12 @@ export const projects: Project[] = [
       'Grafana',
       'Docker',
     ],
+    visual: {
+      scene: 'productiq',
+      layout: 'stack',
+      caption:
+        'One anomaly, three specialists. The SQL agent’s query has to clear a validator before it reaches the database.',
+    },
     flow: ['Anomaly', 'Investigate', 'Safe SQL', 'Root cause', 'Decision'],
     problem:
       'A product team sees DAU drop 4% and then spends two days in SQL working out why. The data needed to answer it (events, experiments, feedback, payments) exists, but connecting "the metric moved" to "this is what changed and this is what to do" is manual every single time.',
@@ -500,6 +517,12 @@ try:
     repo: 'https://github.com/ari2612sarkar/Forge_GPT',
     status: 'Research build',
     stack: ['Python 3.11', 'PyTorch', 'CUDA', 'AMP fp16', 'pytest', 'GGUF'],
+    visual: {
+      scene: 'forgegpt',
+      layout: 'stack',
+      caption:
+        'Causal attention, row by row. Each token sees only itself and what came before, then climbs eight transformer blocks.',
+    },
     flow: ['Tokenise', 'Attention', 'Block', 'Train loop', 'Quantise'],
     problem:
       'Calling a transformer API teaches you nothing about why it works. Byte-level BPE, RoPE, RMSNorm, SwiGLU, weight tying, gradient accumulation and quantisation are each a specific decision with a specific consequence, and those consequences are invisible when the implementation is a library import.',
@@ -623,6 +646,12 @@ for x, y in micro_batches:
       'Redis',
       'gunicorn',
     ],
+    visual: {
+      scene: 'routing',
+      layout: 'panorama',
+      caption:
+        'Weather moves over three candidate routes, and the least exposed one leads.',
+    },
     flow: ['Trip', 'Routes', 'Road ETAs', 'Forecast', 'Risk rank'],
     problem:
       'A dispatcher choosing between truck routes can see the weather along each one right now. What matters is the weather at each point at the hour the truck will actually reach it, and on a long haul that is a different forecast entirely.',
@@ -736,6 +765,12 @@ def rank_routes(candidates: Sequence[RankingInput]) -> RankingResult:
     repo: 'https://github.com/ari2612sarkar/LLM_Inference_Lab',
     status: 'Research build',
     stack: ['Python 3.10+', 'FastAPI', 'SSE', 'Ollama', 'SQLite', 'nvidia-ml-py', 'Vanilla JS'],
+    visual: {
+      scene: 'inference',
+      layout: 'split',
+      caption:
+        'The shortest jobs run first. When memory runs high the breaker closes and the queue waits.',
+    },
     flow: ['Request', 'SJF queue', 'VRAM breaker', 'Stream', 'Log'],
     problem:
       'Running a local LLM is one command. Knowing how it behaves (time to first token, inter-token latency, what happens to both when eight requests arrive at once, and how close the GPU is to falling over) requires instrumentation that running it does not give you.',

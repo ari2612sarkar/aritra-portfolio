@@ -5,9 +5,8 @@ import { ArrowDown, Download } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { GithubIcon, LinkedinIcon } from '@/components/BrandIcons';
 import { buttonClass, ButtonLink } from '@/components/Button';
-import { InferenceField } from '@/components/InferenceField';
 import { SplitText } from '@/components/SplitText';
-import { focusAreas, profile } from '@/data/profile';
+import { profile } from '@/data/profile';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { heroBeat, heroItem } from '@/lib/motion';
 import { asset } from '@/lib/utils';
@@ -15,16 +14,15 @@ import { asset } from '@/lib/utils';
 const profileLink =
   'flex h-11 w-11 items-center justify-center rounded-full border border-hairline-strong text-secondary transition-[color,border-color,transform] duration-300 hover:-translate-y-0.5 hover:border-accent hover:text-accent active:translate-y-0 active:scale-90';
 
+/** The opening screen. The environment behind it belongs to Stage. */
 export function Hero() {
   const sectionRef = useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
 
-  // Leaving the hero, the text lifts away and the field falls behind it.
+  // Leaving the hero, the text lifts away and hands the screen to the environment.
   const { scrollYProgress } = useScroll({ target: sectionRef, offset: ['start start', 'end start'] });
   const contentY = useTransform(scrollYProgress, [0, 1], [0, reduced ? 0 : -60]);
   const contentOpacity = useTransform(scrollYProgress, [0.12, 0.75], [1, reduced ? 1 : 0]);
-  const fieldY = useTransform(scrollYProgress, [0, 1], [0, reduced ? 0 : 110]);
-  const fieldOpacity = useTransform(scrollYProgress, [0, 0.9], [0.8, reduced ? 0.8 : 0]);
   // The cue's line fills as the page starts to move and its label steps aside.
   const cueLine = useTransform(scrollYProgress, [0, 0.42], [reduced ? 1 : 0.18, 1]);
   const cueLabel = useTransform(scrollYProgress, [0, 0.16], [1, 0]);
@@ -37,67 +35,51 @@ export function Hero() {
   });
 
   return (
-    <section ref={sectionRef} id="hero" className="relative flex min-h-svh items-center overflow-hidden pt-28 pb-32">
-      {/* The field sits where the type is not. Masks fade it out, so nothing is
-          painted over the page behind it. */}
-      <m.div
-        style={{ y: fieldY, opacity: fieldOpacity }}
-        className="absolute inset-0 [mask-image:linear-gradient(to_right,rgb(0_0_0/0.12),rgb(0_0_0/0.5))] lg:left-[34%] lg:[mask-image:linear-gradient(to_right,transparent_4%,#000_52%)]"
-        aria-hidden
-      >
-        <InferenceField className="h-full w-full [mask-image:linear-gradient(to_bottom,transparent,#000_18%,#000_72%,transparent)]" />
-      </m.div>
-      <div
-        className="grid-texture pointer-events-none absolute inset-0 [mask-image:radial-gradient(90%_80%_at_60%_30%,#000,transparent)]"
-        aria-hidden
-      />
+    <section
+      ref={sectionRef}
+      id="hero"
+      className="relative flex min-h-svh items-end pt-[39svh] pb-10 sm:pb-32 landscape:items-center landscape:pt-28"
+    >
+      {/* Keeps the text on a quiet ground wherever the environment drifts. */}
+      <m.div style={{ opacity: contentOpacity }} className="hero-scrim pointer-events-none absolute inset-x-0 top-0 -bottom-32" aria-hidden />
 
       <div className="container-page relative">
         <m.div style={{ y: contentY, opacity: contentOpacity }}>
-          <m.p {...block(heroBeat.name)} className="mb-7 flex flex-wrap items-center gap-x-3 gap-y-1 text-body">
+          <m.p {...block(heroBeat.name)} className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-body sm:mb-7">
             <span className="font-medium text-primary">{profile.name}</span>
             <span className="h-1 w-1 rounded-full bg-accent" aria-hidden />
             <span className="text-secondary">{profile.institution}</span>
           </m.p>
 
-          <h1 className="display text-hero text-primary">
+          {/* Broken by hand on wide screens, so the headline and the environment share the width. */}
+          <h1 className="display hero-title text-primary">
             <span className="block">
-              <SplitText text={profile.headline} delay={heroBeat.headline} onMount />
+              <SplitText text="Building" delay={heroBeat.headline} onMount />{' '}
+              <br className="hidden landscape:block" />
+              <SplitText text="Intelligent Systems." delay={heroBeat.headline + 0.05} onMount />
             </span>
             <span className="mt-[0.04em] block">
-              <SplitText text="Engineering" delay={heroBeat.headline + 0.1} onMount />{' '}
+              <SplitText text="Engineering" delay={heroBeat.headline + 0.12} onMount />{' '}
+              <br className="hidden landscape:block" />
               <SplitText
                 text="what comes next."
-                delay={heroBeat.headline + 0.14}
+                delay={heroBeat.headline + 0.16}
                 wordClassName="serif-accent text-accent"
                 onMount
               />
             </span>
           </h1>
 
-          <m.p {...block(heroBeat.summary)} className="mt-8 max-w-measure text-lead text-secondary">
+          <m.p {...block(heroBeat.summary)} className="mt-6 max-w-[33rem] text-lead text-secondary sm:mt-8">
             {profile.summary}
           </m.p>
 
-          <m.ul
-            {...block(heroBeat.focus)}
-            className="mt-7 flex max-w-3xl flex-wrap gap-x-6 gap-y-2"
-            aria-label="Core engineering focus"
-          >
-            {focusAreas.map((area) => (
-              <li key={area} className="flex items-center gap-2.5 text-small text-secondary">
-                <span className="h-1 w-1 rounded-full bg-accent" aria-hidden />
-                {area}
-              </li>
-            ))}
-          </m.ul>
-
-          <m.div {...block(heroBeat.actions)} className="mt-10 flex flex-wrap items-center gap-3">
+          <m.div {...block(heroBeat.actions)} className="mt-7 flex flex-wrap items-center gap-3 sm:mt-10">
             <Link to="/#projects" className={buttonClass('primary', 'group')}>
               View projects
               <ArrowDown size={16} className="transition-transform duration-300 group-hover:translate-y-0.5" aria-hidden />
             </Link>
-            <Link to="/#experience" className={buttonClass('secondary')}>
+            <Link to="/#experience" className={buttonClass('secondary', 'max-sm:hidden')}>
               Explore experience
             </Link>
             <ButtonLink variant="secondary" href={asset(profile.resumePath)} download>
@@ -117,9 +99,9 @@ export function Hero() {
       </div>
 
       {/* Scroll cue. Its line meets the thread that opens the next section. */}
-      <m.div {...block(heroBeat.cue)} className="absolute inset-x-0 bottom-0">
+      <m.div {...block(heroBeat.cue)} className="absolute inset-x-0 bottom-0 max-sm:hidden">
         <div className="container-page">
-          <Link to="/#about" aria-label="Scroll to About" className="group relative flex h-24 w-fit items-start pl-6">
+          <Link to="/#capabilities" aria-label="Scroll to capabilities" className="group relative flex h-24 w-fit items-start pl-6">
             <span className="absolute inset-y-0 left-[3px] w-px overflow-hidden bg-hairline-strong" aria-hidden>
               <m.span style={{ scaleY: cueLine }} className="absolute inset-0 origin-top bg-accent" />
               <span className="absolute inset-x-0 top-0 h-1/4 animate-signal-drop bg-linear-to-b from-transparent to-accent" />

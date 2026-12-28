@@ -12,9 +12,9 @@ import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 /** The numbers match the section headings; 07, Achievements, is reached by scrolling. */
 const SECTIONS = [
-  { id: 'about', label: 'About', index: '01' },
-  { id: 'experience', label: 'Experience', index: '02' },
-  { id: 'projects', label: 'Projects', index: '03' },
+  { id: 'projects', label: 'Projects', index: '01' },
+  { id: 'about', label: 'About', index: '02' },
+  { id: 'experience', label: 'Experience', index: '03' },
   { id: 'expertise', label: 'Expertise', index: '04' },
   { id: 'approach', label: 'Approach', index: '05' },
   { id: 'github', label: 'GitHub', index: '06' },
@@ -42,11 +42,14 @@ export function Nav({
   theme,
   onToggleTheme,
   active,
+  onStage,
 }: {
   theme: Theme;
   onToggleTheme: () => void;
   /** Section in view, or '' on pages without sections. */
   active: string;
+  /** Over the home page's dark opening, which stays dark in either theme. */
+  onStage: boolean;
 }) {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
@@ -122,7 +125,7 @@ export function Nav({
       </a>
       <div ref={sentinelRef} className="absolute top-0 h-6 w-px" aria-hidden />
 
-      <header className="vt-nav fixed inset-x-0 top-0 z-50 animate-nav-in">
+      <header data-theme={onStage && !open ? 'dark' : undefined} className="vt-nav fixed inset-x-0 top-0 z-50 animate-nav-in">
         <span
           aria-hidden
           className={cx(

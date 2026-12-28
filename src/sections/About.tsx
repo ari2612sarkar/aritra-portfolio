@@ -8,7 +8,7 @@ export function About() {
   return (
     <Section
       id="about"
-      index="01"
+      index="02"
       title="About"
       lead="I build systems where the interesting part is what happens when something goes wrong."
     >

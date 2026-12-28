@@ -13,9 +13,10 @@ import { ProjectPage } from '@/pages/ProjectPage';
 /** Every home section in page order. Nav marks the ones it lists; the light follows them all. */
 const HOME_SECTIONS = [
   'hero',
+  'capabilities',
+  'projects',
   'about',
   'experience',
-  'projects',
   'expertise',
   'approach',
   'github',
@@ -34,6 +35,8 @@ export default function App() {
   const { theme, toggle } = useTheme();
   const { pathname } = useLocation();
   const section = useScrollSpy(HOME_SECTIONS, pathname);
+  // '' covers the moment before the observer first reports.
+  const onStage = pathname === '/' && ['', 'hero', 'capabilities'].includes(section);
   useRouteScroll();
 
   return (
@@ -43,7 +46,7 @@ export default function App() {
     <LazyMotion features={domAnimation} strict>
       <MotionConfig reducedMotion="user">
         <AmbientLight section={section} />
-        <Nav theme={theme} onToggleTheme={toggle} active={section} />
+        <Nav theme={theme} onToggleTheme={toggle} active={section} onStage={onStage} />
         <Routes>
           {routes.map((r) => (
             <Route key={r.path} {...r} />

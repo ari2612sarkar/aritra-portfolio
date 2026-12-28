@@ -19,3 +19,17 @@ export function trackPointer(e: React.PointerEvent<HTMLElement>) {
   e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`);
   e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`);
 }
+
+/** Tilt a `.glass` card towards the pointer and move its light with it. */
+export function tilt(e: React.PointerEvent<HTMLElement>) {
+  if (e.pointerType !== 'mouse') return;
+  trackPointer(e);
+  const r = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty('--px', (((e.clientX - r.left) / r.width) * 2 - 1).toFixed(3));
+  e.currentTarget.style.setProperty('--py', (((e.clientY - r.top) / r.height) * 2 - 1).toFixed(3));
+}
+
+export function untilt(e: React.PointerEvent<HTMLElement>) {
+  e.currentTarget.style.setProperty('--px', '0');
+  e.currentTarget.style.setProperty('--py', '0');
+}

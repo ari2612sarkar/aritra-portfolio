@@ -2,8 +2,10 @@
 
 Personal engineering portfolio of **Aritra Sarkar**, AI & Backend Engineer, IIT Kharagpur.
 
-A dark-first, editorial portfolio with full technical case studies for eight projects. Built with
-React, Vite, TypeScript, Tailwind CSS and Motion. No backend, no tracking, no runtime data fetching.
+A cinematic, dark-first portfolio with full technical case studies for eight projects. The home page
+opens on a live 3D environment that separates into four disciplines as the visitor scrolls, and the
+lead projects each carry a 3D illustration of how they work. Built with React, Vite, TypeScript,
+Tailwind CSS, Three.js, GSAP and Motion. No backend, no tracking, no runtime data fetching.
 
 **Live:** https://aritra-sarkar-portfolio.onrender.com/
 
@@ -24,6 +26,8 @@ The content of this site is treated as data with provenance, not copy.
 - No project claims users, customers, revenue, production traffic or business impact.
 - Screenshots are cropped from the project repositories and captioned with what they show, including
   when the data is synthetic. Code excerpts are verbatim and link to the file they came from.
+- The 3D scenes are illustrations of each project's documented pipeline. Each has a sentence saying what it shows,
+  and none stands in for a screenshot or a measurement.
 - Before and after charts exist only where a repository records both measurements.
 
 If you fork this, replace the files in `src/data/`, where all content lives.
@@ -38,11 +42,33 @@ If you fork this, replace the files in `src/data/`, where all content lives.
 | Build | Vite 8 | Fast builds, first-class TS, simple static output |
 | Language | TypeScript 7 (strict) | Content is typed, so a malformed case study fails the build |
 | Styling | Tailwind CSS 4 | Design tokens in CSS variables, theming without a runtime |
-| Motion | Motion (framer-motion) | Scroll reveals and scroll-linked values, loaded through `LazyMotion` |
+| 3D | Three.js | Procedural scenes with no model or texture downloads, loaded on demand |
+| Scroll story | GSAP ScrollTrigger | Scrubs the 3D stage; loaded with it, never in the first request |
+| Interface motion | Motion (framer-motion) | Reveals and small transitions, loaded through `LazyMotion` |
 | Icons | lucide-react | Tree-shaken SVG icons |
 | Routing | React Router 7 | Routed case-study pages with a shared shell |
 
-Total production JS is roughly 182 kB gzipped across three chunks (React, Motion, app).
+The first load is roughly 185 kB of gzipped JS (React, Motion, app). The 3D layer adds about 200 kB
+gzipped, fetched only after the page is idle and only on devices that will use it.
+
+---
+
+## The 3D layer
+
+| File | Role |
+|---|---|
+| `src/lib/live3d.ts` | One switch for all 3D: off without WebGL, with reduced motion, with data saver, or if frames stay too slow |
+| `src/three/kit.ts` | Glass, links, packets and glows shared by every scene |
+| `src/three/world.ts` | The hero environment and its separation into four groups |
+| `src/three/stage.ts` | Connects scroll position to the hero environment |
+| `src/three/scenes/` | The four capability scenes and six project scenes |
+| `src/three/deck.ts` | Draws all ten small scenes with one WebGL context |
+| `src/three/loop.ts` | The only animation loop: pauses offscreen, lowers resolution and particle count when slow |
+
+When 3D is off, every scene shows a still from `public/scenes/`. After changing a scene, regenerate
+them with `scripts/posters.mjs`; the file explains how.
+
+GSAP is used under its [standard no-charge license](https://gsap.com/standard-license).
 
 ---
 
@@ -53,6 +79,7 @@ aritra-portfolio/
 ├── public/
 │   ├── favicon.svg            # monogram mark
 │   ├── images/                # project screenshots, WebP at two widths
+│   ├── scenes/                # stills of the 3D scenes
 │   ├── og-image.png           # 1200×630 social preview
 │   ├── resume.pdf             # downloadable CV
 │   ├── robots.txt
@@ -60,21 +87,24 @@ aritra-portfolio/
 ├── src/
 │   ├── assets/fonts/          # self-hosted font subsets and their licences
 │   ├── components/
-│   │   ├── InferenceField     # hero canvas
+│   │   ├── Stage, SceneView   # the hero's 3D stage, and one small 3D scene
+│   │   ├── InferenceField     # 404 page canvas
 │   │   ├── SignalThread       # scroll-linked line that joins the sections
 │   │   ├── Reveal, SplitText  # the only two entrance animations
 │   │   ├── ProjectCard, SignalPath, StatusBadge, CountUp
 │   │   └── ArchitectureDiagram, Comparison, CodeExcerpt, ProjectImage
-│   ├── sections/              # Hero, About, Experience, Projects, Expertise,
+│   ├── sections/              # Hero, Capabilities, Projects, About, Experience, Expertise,
 │   │                          # Approach, GithubActivity, Achievements, Contact
 │   ├── pages/                 # HomePage, ProjectPage (case study), NotFoundPage (404)
 │   ├── data/                  # ALL CONTENT LIVES HERE
 │   │   ├── profile.ts         # identity, contact, philosophy
 │   │   ├── experience.ts      # roles, dates, verification notes
 │   │   ├── projects.ts        # case studies, metrics, limitations
+│   │   ├── capabilities.ts    # the four cards after the hero
 │   │   ├── expertise.ts       # capability groups, engineering approach
 │   │   ├── achievements.ts    # CV-transcribed achievements
 │   │   └── github.ts          # repository highlights
+│   ├── three/                 # the 3D layer, described above
 │   ├── hooks/                 # useTheme, useReducedMotion, useScrollSpy, useRouteScroll
 │   ├── lib/                   # motion timing, view transitions, highlighter, helpers
 │   ├── styles/index.css       # design tokens, themes, utilities

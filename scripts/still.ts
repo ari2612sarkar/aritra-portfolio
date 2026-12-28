@@ -1,0 +1,23 @@
+import { createRenderer, Kit } from '@/three/kit';
+import { Vignette, type SceneName } from '@/three/scenes';
+import { World } from '@/three/world';
+
+/** Draws one frame of a scene at a fixed time. Used by posters.mjs through the dev server. */
+export function still(
+  canvas: HTMLCanvasElement,
+  name: SceneName | 'world',
+  { width, height, time, split = 0, travel = 0 }: { width: number; height: number; time: number; split?: number; travel?: number },
+) {
+  const world = name === 'world';
+  const renderer = createRenderer(canvas, { alpha: !world, antialias: true });
+  renderer.setSize(width, height, false);
+  const kit = new Kit(renderer, false);
+  kit.grain.value = 0;
+  const view = world ? new World(kit, width < height ? 1600 : 3600) : new Vignette(kit, name);
+  view.resize(width, height);
+  if (view instanceof World) Object.assign(view.state, { split, travel });
+  kit.focus(view.camera, height);
+  const step = 1 / 30;
+  for (let t = world ? time - 3 : 0; t < time; t += step) view.frame(t, step);
+  renderer.render(view.scene, view.camera);
+}

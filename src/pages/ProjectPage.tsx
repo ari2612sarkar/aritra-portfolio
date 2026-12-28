@@ -8,6 +8,7 @@ import { buttonClass, ButtonLink } from '@/components/Button';
 import { CodeExcerpt } from '@/components/CodeExcerpt';
 import { Comparison } from '@/components/Comparison';
 import { CountUp } from '@/components/CountUp';
+import { Illustration } from '@/components/ProjectCard';
 import { ProjectImage } from '@/components/ProjectImage';
 import { Reveal } from '@/components/Reveal';
 import { RichText } from '@/components/RichText';
@@ -91,7 +92,10 @@ function chaptersFor(project: Project): Chapter[] {
       body: (
         <figure>
           <figcaption className="mb-6 max-w-measure text-prose text-secondary">{project.architecture.caption}</figcaption>
-          <div className="overflow-hidden rounded-2xl border border-hairline bg-raised">
+          <div className="overflow-hidden rounded-2xl border border-hairline bg-raised" data-scene-host>
+            {project.visual && (
+              <Illustration visual={project.visual} scene="h-[clamp(14rem,32vw,24rem)]" className="border-b" />
+            )}
             <div className="border-b border-hairline p-5 sm:px-7 sm:py-6">
               <SignalPath stages={project.flow} label="Pipeline stages" />
             </div>

@@ -10,7 +10,7 @@ export const profile = {
   headline: 'Building Intelligent Systems.',
   headlineAccent: 'Engineering What Comes Next.',
   summary:
-    'AI & Backend Engineer working across generative AI, machine learning, distributed systems and data-driven applications.',
+    'AI & Backend Engineer working across generative AI, distributed systems, machine learning and data-driven applications.',
   institution: 'IIT Kharagpur',
   institutionFull: 'Indian Institute of Technology, Kharagpur',
   degree: 'B.Tech (Hons.), Electrical Engineering',
@@ -23,14 +23,6 @@ export const profile = {
   resumePath: 'resume.pdf',
   siteUrl: 'https://aritra-sarkar-portfolio.onrender.com',
 } as const;
-
-/** Focus areas shown under the hero. */
-export const focusAreas = [
-  'Generative AI & LLM Systems',
-  'Backend & Distributed Systems',
-  'Machine Learning',
-  'Data Engineering',
-] as const;
 
 /** The engineering philosophy shown in About. Written from evidence in the repositories. */
 export const philosophy = [

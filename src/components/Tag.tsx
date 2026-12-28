@@ -6,7 +6,7 @@ export function Tag({ children, tone = 'default' }: { children: ReactNode; tone?
   return (
     <span
       className={cx(
-        'inline-flex items-center rounded-full border px-2.5 py-1 font-mono text-label whitespace-nowrap',
+        'inline-flex items-center rounded-full border px-2.5 py-1 font-mono text-label',
         tone === 'accent' ? 'border-accent/40 bg-accent-soft text-accent' : 'border-hairline text-secondary',
       )}
     >
