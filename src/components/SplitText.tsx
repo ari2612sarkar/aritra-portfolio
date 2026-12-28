@@ -1,61 +1,51 @@
-import { motion } from 'framer-motion';
+import { Fragment } from 'react';
+import * as m from 'framer-motion/m';
 import { easeOutExpo, viewportOnce } from '@/lib/motion';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { cx } from '@/lib/utils';
 
 /**
- * Word-level masked reveal. Each word rises out of its own clipping box, so the
- * line assembles rather than fading in as one block.
- *
- * Under reduced motion the text renders plainly with no wrappers, which also
- * keeps it as a single uninterrupted string for screen readers and selection.
+ * Word-level masked reveal: each word rises out of its own clipping box. Words
+ * are separated by real spaces, so wrapping, selection and find-in-page behave
+ * as they would for plain text. Reduced motion renders the string untouched.
  */
 export function SplitText({
   text,
-  className,
   delay = 0,
-  stagger = 0.035,
-  as: Tag = 'span',
+  stagger = 0.04,
+  onMount = false,
+  wordClassName,
 }: {
   text: string;
-  className?: string;
   delay?: number;
   stagger?: number;
-  as?: 'span' | 'h1' | 'h2' | 'h3' | 'p';
+  /** Play on mount instead of on scroll, for text above the fold. */
+  onMount?: boolean;
+  wordClassName?: string;
 }) {
   const reduced = useReducedMotion();
-  if (reduced) return <Tag className={className}>{text}</Tag>;
+  if (reduced) return <span className={wordClassName}>{text}</span>;
 
-  const words = text.split(' ');
+  // The mask is what gets observed: the word itself starts clipped, out of sight.
+  const trigger = onMount ? { animate: 'shown' } : { whileInView: 'shown', viewport: viewportOnce };
 
-  return (
-    <Tag className={className}>
-      <motion.span
+  return text.split(' ').map((word, i) => (
+    <Fragment key={`${word}-${i}`}>
+      {i > 0 && ' '}
+      {/* Padding gives descenders room inside the mask; the margin gives it back. */}
+      <m.span
         initial="hidden"
-        whileInView="visible"
-        viewport={viewportOnce}
-        variants={{ visible: { transition: { staggerChildren: stagger, delayChildren: delay } } }}
-        aria-label={text}
-        className="inline"
+        {...trigger}
+        className="-mx-[0.06em] -mb-[0.18em] inline-block overflow-hidden px-[0.06em] pb-[0.18em] align-bottom"
       >
-        {words.map((word, i) => (
-          <span
-            key={`${word}-${i}`}
-            aria-hidden="true"
-            className="inline-block overflow-hidden align-bottom pb-[0.12em]"
-          >
-            <motion.span
-              className="inline-block"
-              variants={{
-                hidden: { y: '105%' },
-                visible: { y: '0%', transition: { duration: 0.8, ease: easeOutExpo } },
-              }}
-            >
-              {word}
-              {i < words.length - 1 ? '\u00A0' : ''}
-            </motion.span>
-          </span>
-        ))}
-      </motion.span>
-    </Tag>
-  );
+        <m.span
+          className={cx('inline-block', wordClassName)}
+          variants={{ hidden: { y: '120%' }, shown: { y: '0%' } }}
+          transition={{ duration: 0.65, ease: easeOutExpo, delay: delay + i * stagger }}
+        >
+          {word}
+        </m.span>
+      </m.span>
+    </Fragment>
+  ));
 }

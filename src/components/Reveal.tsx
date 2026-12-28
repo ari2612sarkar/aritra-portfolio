@@ -1,27 +1,42 @@
-import { motion } from 'framer-motion';
+import * as m from 'framer-motion/m';
 import type { ReactNode } from 'react';
-import { reveal, viewportOnce } from '@/lib/motion';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { easeOutExpo, viewportOnce } from '@/lib/motion';
 
-/** Wraps children in the standard scroll-reveal animation. */
+type Tag = 'div' | 'li' | 'section' | 'article' | 'p';
+
+/**
+ * The site's one scroll reveal. Each element triggers on its own position, so
+ * a long grid reveals row by row instead of all at once when its top appears.
+ * Under reduced motion it is an ordinary element, visible from the start.
+ */
 export function Reveal({
-  children,
+  as = 'div',
   delay = 0,
   className,
+  children,
 }: {
-  children: ReactNode;
+  as?: Tag;
   delay?: number;
   className?: string;
+  children: ReactNode;
 }) {
+  const reduced = useReducedMotion();
+  if (reduced) {
+    const Plain = as;
+    return <Plain className={className}>{children}</Plain>;
+  }
+
+  const Component = m[as];
   return (
-    <motion.div
-      variants={reveal}
-      initial="hidden"
-      whileInView="visible"
+    <Component
+      initial={{ opacity: 0, y: 16 }}
+      whileInView={{ opacity: 1, y: 0 }}
       viewport={viewportOnce}
-      transition={{ delay }}
+      transition={{ duration: 0.55, ease: easeOutExpo, delay }}
       className={className}
     >
       {children}
-    </motion.div>
+    </Component>
   );
 }

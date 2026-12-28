@@ -41,13 +41,19 @@
     />
     <meta name="twitter:image" content="https://aritra-sarkar-portfolio.onrender.com/og-image.png" />
 
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap"
-      rel="stylesheet"
-    />
+    <!-- Fonts: self-hosted; the two used above the fold are preloaded -->
+    <link rel="preload" href="/src/assets/fonts/inter-tight-var.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/src/assets/fonts/instrument-serif-italic.woff2" as="font" type="font/woff2" crossorigin />
+
+    <!-- Apply a stored theme before first paint. Dark is the default. -->
+    <script>
+      try {
+        if (localStorage.getItem('aritra-theme') === 'light') {
+          document.documentElement.dataset.theme = 'light';
+          document.querySelector('meta[name="theme-color"]').content = '#fbfbfa';
+        }
+      } catch (e) {}
+    </script>
 
     <!-- Structured data -->
     <script type="application/ld+json">

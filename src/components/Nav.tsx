@@ -1,184 +1,272 @@
-import { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import { Menu, Moon, Sun, X } from 'lucide-react';
-import { useScrollSpy } from '@/hooks/useScrollSpy';
-import { cx, scrollToSection } from '@/lib/utils';
+import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, useScroll, useSpring } from 'framer-motion';
+import * as m from 'framer-motion/m';
+import { Download, Moon, Sun } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ButtonLink } from '@/components/Button';
+import { profile } from '@/data/profile';
+import { easeOutExpo } from '@/lib/motion';
+import { asset, cx } from '@/lib/utils';
 import type { Theme } from '@/hooks/useTheme';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 
+/** The numbers match the section headings; 07, Achievements, is reached by scrolling. */
 const SECTIONS = [
-  { id: 'about', label: 'About' },
-  { id: 'experience', label: 'Experience' },
-  { id: 'projects', label: 'Projects' },
-  { id: 'expertise', label: 'Expertise' },
-  { id: 'approach', label: 'Approach' },
-  { id: 'github', label: 'GitHub' },
-  { id: 'contact', label: 'Contact' },
+  { id: 'about', label: 'About', index: '01' },
+  { id: 'experience', label: 'Experience', index: '02' },
+  { id: 'projects', label: 'Projects', index: '03' },
+  { id: 'expertise', label: 'Expertise', index: '04' },
+  { id: 'approach', label: 'Approach', index: '05' },
+  { id: 'github', label: 'GitHub', index: '06' },
+  { id: 'contact', label: 'Contact', index: '08' },
 ] as const;
 
-const IDS = SECTIONS.map((s) => s.id);
+const iconButton =
+  'flex h-10 w-10 items-center justify-center rounded-full border border-hairline text-secondary transition-[color,border-color,transform] duration-300 hover:border-accent hover:text-accent active:scale-90';
+
+/** Reading progress, drawn along the header's lower edge. */
+function Progress() {
+  const reduced = useReducedMotion();
+  const { scrollYProgress } = useScroll();
+  const smooth = useSpring(scrollYProgress, { stiffness: 140, damping: 30, restDelta: 0.001 });
+  return (
+    <m.span
+      aria-hidden
+      style={{ scaleX: reduced ? scrollYProgress : smooth }}
+      className="absolute inset-x-0 bottom-0 h-px origin-left bg-accent"
+    />
+  );
+}
 
 export function Nav({
   theme,
   onToggleTheme,
-  onNavigate,
-  spy = true,
+  active,
 }: {
   theme: Theme;
   onToggleTheme: () => void;
-  onNavigate?: (id: string) => void;
-  /** Highlight the section in view. Off on routed pages, which are not sections. */
-  spy?: boolean;
+  /** Section in view, or '' on pages without sections. */
+  active: string;
 }) {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
-  const spied = useScrollSpy(IDS);
-  const active = spy ? spied : '';
+  const [marker, setMarker] = useState<{ x: number; w: number } | null>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const sentinelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    const el = sentinelRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setScrolled(!e.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
   }, []);
 
-  // Lock body scroll while the mobile sheet is open.
+  // Place the marker under the active link, and again once the font has loaded.
   useEffect(() => {
-    document.body.style.overflow = open ? 'hidden' : '';
+    const place = () => {
+      const link = listRef.current?.querySelector<HTMLElement>('[aria-current]');
+      setMarker(link && link.offsetWidth ? { x: link.offsetLeft, w: link.offsetWidth } : null);
+    };
+    place();
+    let live = true;
+    void document.fonts.ready.then(() => live && place());
+    window.addEventListener('resize', place);
     return () => {
+      live = false;
+      window.removeEventListener('resize', place);
+    };
+  }, [active]);
+
+  // While the sheet is open the page behind it is inert and does not scroll.
+  useEffect(() => {
+    if (!open) return;
+    const toggle = toggleRef.current;
+    const behind = document.querySelectorAll<HTMLElement>('main, footer');
+    behind.forEach((el) => (el.inert = true));
+    document.body.style.overflow = 'hidden';
+    sheetRef.current?.querySelector('a')?.focus();
+
+    const close = () => setOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      close();
+      toggle?.focus();
+    };
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    window.addEventListener('keydown', onKey);
+    desktop.addEventListener('change', close);
+    return () => {
+      behind.forEach((el) => (el.inert = false));
       document.body.style.overflow = '';
+      window.removeEventListener('keydown', onKey);
+      desktop.removeEventListener('change', close);
     };
   }, [open]);
 
-  // Close the sheet on Escape.
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open]);
-
-  const go = (id: string) => {
-    setOpen(false);
-    if (onNavigate) onNavigate(id);
-    else scrollToSection(id);
-  };
+  const solid = scrolled || open;
 
   return (
     <>
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-[color:var(--accent)] focus:px-4 focus:py-2 focus:text-sm focus:text-[color:var(--surface)]"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById('main')?.focus();
+        }}
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[60] focus:rounded-full focus:bg-accent focus:px-4 focus:py-2 focus:text-small focus:text-surface"
       >
         Skip to content
       </a>
+      <div ref={sentinelRef} className="absolute top-0 h-6 w-px" aria-hidden />
 
-      <header
-        className={cx(
-          'fixed inset-x-0 top-0 z-50 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]',
-          scrolled ? 'glass border-b border-hairline py-3' : 'py-5',
-        )}
-      >
+      <header className="vt-nav fixed inset-x-0 top-0 z-50 animate-nav-in">
+        <span
+          aria-hidden
+          className={cx(
+            'absolute inset-0 border-b border-hairline bg-[color:var(--surface-overlay)] backdrop-blur-lg transition-opacity duration-500',
+            solid ? 'opacity-100' : 'opacity-0',
+          )}
+        />
         <nav
           aria-label="Primary"
-          className="mx-auto flex w-full max-w-6xl items-center justify-between gap-6 px-5 sm:px-8"
+          className={cx(
+            'container-page relative flex h-16 items-center justify-between gap-4 transition-transform duration-500 ease-out-expo',
+            solid ? 'translate-y-0' : 'translate-y-2',
+          )}
         >
-          <button
-            type="button"
-            onClick={() => go('hero')}
-            className="group flex items-baseline gap-2 font-mono text-sm tracking-tight text-primary"
-            aria-label="Aritra Sarkar, back to top"
+          <Link
+            to="/"
+            onClick={() => setOpen(false)}
+            className="group flex min-h-11 items-center gap-2 font-mono text-small tracking-tight text-primary"
+            aria-label="Aritra Sarkar, home"
           >
-            <span className="text-accent">/</span>
-            <span className="font-medium">aritra</span>
-            <span className="hidden text-tertiary sm:inline">sarkar</span>
-          </button>
+            <span className="text-accent transition-transform duration-300 group-hover:-rotate-12">/</span>
+            <span className="font-medium">
+              aritra<span className="hidden text-tertiary sm:inline"> sarkar</span>
+            </span>
+          </Link>
 
-          <ul className="hidden items-center gap-1 lg:flex">
+          <ul ref={listRef} className="relative hidden items-center lg:flex">
             {SECTIONS.map((s) => (
               <li key={s.id}>
-                <button
-                  type="button"
-                  onClick={() => go(s.id)}
-                  aria-current={active === s.id ? 'true' : undefined}
+                <Link
+                  to={`/#${s.id}`}
+                  aria-current={active === s.id ? 'location' : undefined}
                   className={cx(
-                    'relative rounded-full px-3.5 py-1.5 font-mono text-xs tracking-wide transition-colors duration-300',
-                    active === s.id ? 'text-primary' : 'text-tertiary hover:text-secondary',
+                    'block px-3 py-2.5 font-mono text-meta transition-colors duration-300 active:text-accent',
+                    active === s.id ? 'text-primary' : 'text-tertiary hover:text-primary',
                   )}
                 >
-                  {active === s.id && (
-                    <motion.span
-                      layoutId="nav-pill"
-                      className="absolute inset-0 rounded-full border border-hairline-strong bg-[color:var(--accent-soft)]"
-                      transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-                    />
-                  )}
-                  <span className="relative">{s.label}</span>
-                </button>
+                  {s.label}
+                </Link>
               </li>
             ))}
+            <span
+              aria-hidden
+              className="absolute bottom-0.5 left-0 h-0.5 w-[100px] origin-left rounded-full bg-accent transition-[transform,opacity] duration-500 ease-out-expo"
+              style={
+                marker
+                  ? { transform: `translateX(${marker.x + 12}px) scaleX(${(marker.w - 24) / 100})` }
+                  : { opacity: 0, transform: 'scaleX(0)' }
+              }
+            />
           </ul>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
+            <a
+              href={asset(profile.resumePath)}
+              download=""
+              className="hidden h-10 items-center gap-2 rounded-full border border-hairline-strong px-4 text-small font-medium text-primary transition-[color,border-color,transform] duration-300 hover:border-accent hover:text-accent active:scale-95 sm:flex"
+            >
+              <Download size={15} aria-hidden />
+              Resume
+            </a>
             <button
               type="button"
               onClick={onToggleTheme}
               aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-hairline text-secondary transition-all duration-300 hover:border-[color:var(--accent)] hover:text-accent"
+              className={iconButton}
             >
-              {theme === 'dark' ? <Sun size={15} aria-hidden /> : <Moon size={15} aria-hidden />}
+              <AnimatePresence mode="wait" initial={false}>
+                <m.span
+                  key={theme}
+                  initial={{ opacity: 0, rotate: -60, scale: 0.7 }}
+                  animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                  exit={{ opacity: 0, rotate: 60, scale: 0.7 }}
+                  transition={{ duration: 0.18 }}
+                >
+                  {theme === 'dark' ? <Sun size={17} aria-hidden /> : <Moon size={17} aria-hidden />}
+                </m.span>
+              </AnimatePresence>
             </button>
             <button
+              ref={toggleRef}
               type="button"
               onClick={() => setOpen((v) => !v)}
               aria-label={open ? 'Close menu' : 'Open menu'}
               aria-expanded={open}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-hairline text-secondary transition-colors hover:text-primary lg:hidden"
+              aria-controls="mobile-menu"
+              className={cx(iconButton, 'relative lg:hidden')}
             >
-              {open ? <X size={16} aria-hidden /> : <Menu size={16} aria-hidden />}
+              {[-3.5, 3.5].map((offset) => (
+                <span
+                  key={offset}
+                  aria-hidden
+                  className="absolute h-[1.5px] w-4 rounded-full bg-current transition-transform duration-400 ease-out-expo"
+                  style={{ transform: open ? `rotate(${offset < 0 ? 45 : -45}deg)` : `translateY(${offset}px)` }}
+                />
+              ))}
             </button>
           </div>
         </nav>
+        <Progress />
       </header>
 
       <AnimatePresence>
         {open && (
-          <motion.div
+          <m.div
+            ref={sheetRef}
+            id="mobile-menu"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.25 }}
-            className="fixed inset-0 z-40 lg:hidden"
+            exit={{ opacity: 0, transition: { duration: 0.2 } }}
+            transition={{ duration: 0.3 }}
+            className="fixed inset-0 z-40 flex flex-col overflow-y-auto bg-surface px-5 pt-20 pb-8 sm:px-8 lg:hidden"
           >
-            <div
-              className="absolute inset-0 bg-[color:var(--surface)]/92 backdrop-blur-xl"
-              onClick={() => setOpen(false)}
-            />
-            <motion.ul
-              initial={{ opacity: 0, y: -12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-              className="relative flex h-full flex-col justify-center gap-1 px-8"
-            >
-              {SECTIONS.map((s, i) => (
-                <motion.li
-                  key={s.id}
-                  initial={{ opacity: 0, x: -16 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.06 + i * 0.045, duration: 0.4 }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => go(s.id)}
-                    className="flex w-full items-baseline gap-4 border-b border-hairline py-4 text-left"
+            <nav aria-label="Menu" className="my-auto">
+              <ul>
+                {SECTIONS.map((s, i) => (
+                  <m.li
+                    key={s.id}
+                    initial={{ opacity: 0, y: 18 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.04 + i * 0.035, duration: 0.45, ease: easeOutExpo }}
+                    className="border-b border-hairline"
                   >
-                    <span className="eyebrow tabular-nums">{String(i + 1).padStart(2, '0')}</span>
-                    <span className="display text-3xl text-primary">{s.label}</span>
-                  </button>
-                </motion.li>
-              ))}
-            </motion.ul>
-          </motion.div>
+                    <Link
+                      to={`/#${s.id}`}
+                      onClick={() => setOpen(false)}
+                      aria-current={active === s.id ? 'location' : undefined}
+                      className={cx(
+                        'flex items-baseline gap-5 py-3.5 transition-colors active:text-accent',
+                        active === s.id ? 'text-accent' : 'text-primary',
+                      )}
+                    >
+                      <span className="eyebrow tabular-nums">{s.index}</span>
+                      <span className="display text-[1.75rem]">{s.label}</span>
+                    </Link>
+                  </m.li>
+                ))}
+              </ul>
+            </nav>
+            <ButtonLink href={asset(profile.resumePath)} download className="mt-8 w-full">
+              <Download size={16} aria-hidden />
+              Download resume
+            </ButtonLink>
+          </m.div>
         )}
       </AnimatePresence>
     </>

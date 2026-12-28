@@ -1,44 +1,56 @@
-import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { AnimatePresence, MotionConfig } from 'framer-motion';
-import { Nav } from '@/components/Nav';
-import { ScrollProgress } from '@/components/ScrollProgress';
+import { domAnimation, LazyMotion, MotionConfig } from 'framer-motion';
+import { Route, Routes, useLocation } from 'react-router-dom';
+import { AmbientLight } from '@/components/AmbientLight';
 import { Footer } from '@/components/Footer';
+import { Nav } from '@/components/Nav';
+import { useRouteScroll } from '@/hooks/useRouteScroll';
+import { useScrollSpy } from '@/hooks/useScrollSpy';
+import { useTheme } from '@/hooks/useTheme';
 import { HomePage } from '@/pages/HomePage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { ProjectPage } from '@/pages/ProjectPage';
-import { useTheme } from '@/hooks/useTheme';
-import { scrollToSection } from '@/lib/utils';
+
+/** Every home section in page order. Nav marks the ones it lists; the light follows them all. */
+const HOME_SECTIONS = [
+  'hero',
+  'about',
+  'experience',
+  'projects',
+  'expertise',
+  'approach',
+  'github',
+  'achievements',
+  'contact',
+];
+
+// Elements are created once: a section change re-renders the shell, not the pages.
+const routes = [
+  { path: '/', element: <HomePage /> },
+  { path: '/projects/:slug', element: <ProjectPage /> },
+  { path: '*', element: <NotFoundPage /> },
+];
 
 export default function App() {
   const { theme, toggle } = useTheme();
-  const location = useLocation();
-  const navigate = useNavigate();
-  const onHome = location.pathname === '/';
-
-  /** From a project page, a nav click routes home to the anchor instead of scrolling. */
-  const handleNavigate = (id: string) => {
-    if (onHome) scrollToSection(id);
-    else navigate(id === 'hero' ? '/' : `/#${id}`);
-  };
+  const { pathname } = useLocation();
+  const section = useScrollSpy(HOME_SECTIONS, pathname);
+  useRouteScroll();
 
   return (
-    // reducedMotion="user" makes Motion drop transform and layout animations
-    // for visitors who ask for reduced motion, keeping only opacity. The CSS
-    // override in index.css cannot reach JS-driven inline styles, so this is
-    // what actually enforces the preference across the app.
-    <MotionConfig reducedMotion="user">
-    <div className="relative min-h-screen bg-surface">
-      <ScrollProgress />
-      <Nav theme={theme} onToggleTheme={toggle} onNavigate={handleNavigate} spy={onHome} />
-      <AnimatePresence mode="wait">
-        <Routes location={location} key={location.pathname}>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/projects/:slug" element={<ProjectPage />} />
-          <Route path="*" element={<NotFoundPage />} />
+    // `m` components load only the animation features used here, about half the
+    // size of the full `motion` bundle. reducedMotion="user" makes Motion drop
+    // transforms for visitors who ask for it; index.css covers CSS motion.
+    <LazyMotion features={domAnimation} strict>
+      <MotionConfig reducedMotion="user">
+        <AmbientLight section={section} />
+        <Nav theme={theme} onToggleTheme={toggle} active={section} />
+        <Routes>
+          {routes.map((r) => (
+            <Route key={r.path} {...r} />
+          ))}
         </Routes>
-      </AnimatePresence>
-      <Footer />
-    </div>
-    </MotionConfig>
+        <Footer />
+      </MotionConfig>
+    </LazyMotion>
   );
 }

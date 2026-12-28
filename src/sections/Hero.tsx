@@ -1,197 +1,135 @@
-import { motion, useScroll, useTransform } from 'framer-motion';
 import { useRef } from 'react';
-import { ArrowDown, ArrowUpRight, Download } from 'lucide-react';
+import { useScroll, useTransform } from 'framer-motion';
+import * as m from 'framer-motion/m';
+import { ArrowDown, Download } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { GithubIcon, LinkedinIcon } from '@/components/BrandIcons';
+import { buttonClass, ButtonLink } from '@/components/Button';
 import { InferenceField } from '@/components/InferenceField';
-import { ButtonLink, Button } from '@/components/Button';
-import { Magnetic } from '@/components/Magnetic';
+import { SplitText } from '@/components/SplitText';
 import { focusAreas, profile } from '@/data/profile';
-import { heroLine, staggerContainer } from '@/lib/motion';
-import { asset, scrollToSection } from '@/lib/utils';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { heroBeat, heroItem } from '@/lib/motion';
+import { asset } from '@/lib/utils';
+
+const profileLink =
+  'flex h-11 w-11 items-center justify-center rounded-full border border-hairline-strong text-secondary transition-[color,border-color,transform] duration-300 hover:-translate-y-0.5 hover:border-accent hover:text-accent active:translate-y-0 active:scale-90';
 
 export function Hero() {
   const sectionRef = useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
 
-  // The hero recedes as it leaves: content lifts and fades, the field falls
-  // behind it at a slower rate. Both are disabled under reduced motion.
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ['start start', 'end start'],
+  // Leaving the hero, the text lifts away and the field falls behind it.
+  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ['start start', 'end start'] });
+  const contentY = useTransform(scrollYProgress, [0, 1], [0, reduced ? 0 : -60]);
+  const contentOpacity = useTransform(scrollYProgress, [0.12, 0.75], [1, reduced ? 1 : 0]);
+  const fieldY = useTransform(scrollYProgress, [0, 1], [0, reduced ? 0 : 110]);
+  const fieldOpacity = useTransform(scrollYProgress, [0, 0.9], [0.8, reduced ? 0.8 : 0]);
+  // The cue's line fills as the page starts to move and its label steps aside.
+  const cueLine = useTransform(scrollYProgress, [0, 0.42], [reduced ? 1 : 0.18, 1]);
+  const cueLabel = useTransform(scrollYProgress, [0, 0.16], [1, 0]);
+
+  const block = (delay: number) => ({
+    variants: heroItem,
+    custom: delay,
+    initial: reduced ? false : 'hidden',
+    animate: 'visible',
   });
-  const contentY = useTransform(scrollYProgress, [0, 1], [0, reduced ? 0 : -70]);
-  const contentOpacity = useTransform(scrollYProgress, [0, 0.72], [1, reduced ? 1 : 0]);
-  const fieldY = useTransform(scrollYProgress, [0, 1], [0, reduced ? 0 : 120]);
-  const fieldOpacity = useTransform(scrollYProgress, [0, 0.9], [0.75, reduced ? 0.75 : 0]);
 
   return (
-    <section
-      ref={sectionRef}
-      id="hero"
-      className="relative flex min-h-[100svh] items-center overflow-hidden pt-28 pb-28 sm:pt-32"
-    >
-      {/* Layered background: lattice, grid texture, radial falloff */}
-      {/* The field occupies the right of the composition, where the type is
-          not: an asymmetric split of headline against a running system. On
-          small screens it spans the full width behind a heavier mask. */}
-      <motion.div
+    <section ref={sectionRef} id="hero" className="relative flex min-h-svh items-center overflow-hidden pt-28 pb-32">
+      {/* The field sits where the type is not. Masks fade it out, so nothing is
+          painted over the page behind it. */}
+      <m.div
         style={{ y: fieldY, opacity: fieldOpacity }}
-        className="pointer-events-auto absolute inset-y-0 right-0 left-0 lg:left-[42%]"
+        className="absolute inset-0 [mask-image:linear-gradient(to_right,rgb(0_0_0/0.12),rgb(0_0_0/0.5))] lg:left-[34%] lg:[mask-image:linear-gradient(to_right,transparent_4%,#000_52%)]"
+        aria-hidden
       >
-        <InferenceField className="h-full w-full" />
-        <div
-          className="pointer-events-none absolute inset-0 lg:hidden"
-          style={{
-            background:
-              'linear-gradient(to right, var(--surface) 4%, color-mix(in srgb, var(--surface) 78%, transparent) 46%, color-mix(in srgb, var(--surface) 30%, transparent) 100%)',
-          }}
-          aria-hidden
-        />
-        <div
-          className="pointer-events-none absolute inset-0 hidden lg:block"
-          style={{
-            background:
-              'linear-gradient(to right, var(--surface) 0%, color-mix(in srgb, var(--surface) 45%, transparent) 22%, transparent 55%)',
-          }}
-          aria-hidden
-        />
-      </motion.div>
-      <div className="grid-texture pointer-events-none absolute inset-0 opacity-60" aria-hidden />
+        <InferenceField className="h-full w-full [mask-image:linear-gradient(to_bottom,transparent,#000_18%,#000_72%,transparent)]" />
+      </m.div>
       <div
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(135% 105% at 55% 12%, transparent 34%, color-mix(in srgb, var(--surface) 70%, transparent) 70%, var(--surface) 96%)',
-        }}
+        className="grid-texture pointer-events-none absolute inset-0 [mask-image:radial-gradient(90%_80%_at_60%_30%,#000,transparent)]"
         aria-hidden
       />
 
-      <div className="relative mx-auto w-full max-w-6xl px-5 sm:px-8">
-        <motion.div
-          style={{ y: contentY, opacity: contentOpacity }}
-          variants={staggerContainer(0.1)}
-          initial="hidden"
-          animate="visible"
-        >
-          {/* Eyebrow */}
-          <motion.div variants={heroLine} className="mb-7 flex flex-wrap items-center gap-x-3 gap-y-2">
-            <span className="relative flex h-1.5 w-1.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[color:var(--accent)] opacity-60" />
-              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[color:var(--accent)]" />
-            </span>
-            <span className="eyebrow">{profile.name}</span>
-            <span className="text-tertiary" aria-hidden>
-              ·
-            </span>
-            <span className="eyebrow">{profile.institution}</span>
-          </motion.div>
+      <div className="container-page relative">
+        <m.div style={{ y: contentY, opacity: contentOpacity }}>
+          <m.p {...block(heroBeat.name)} className="mb-7 flex flex-wrap items-center gap-x-3 gap-y-1 text-body">
+            <span className="font-medium text-primary">{profile.name}</span>
+            <span className="h-1 w-1 rounded-full bg-accent" aria-hidden />
+            <span className="text-secondary">{profile.institution}</span>
+          </m.p>
 
-          {/* Headline: each line masked and risen independently */}
-          <h1 className="display text-[clamp(2.5rem,6.6vw,5.25rem)] text-primary">
-            <span className="block overflow-hidden pb-[0.08em]">
-              <motion.span variants={heroLine} className="block">
-                {profile.headline}
-              </motion.span>
+          <h1 className="display text-hero text-primary">
+            <span className="block">
+              <SplitText text={profile.headline} delay={heroBeat.headline} onMount />
             </span>
-            <span className="block overflow-hidden pb-[0.08em]">
-              <motion.span variants={heroLine} className="block">
-                Engineering{' '}
-                <span className="serif-accent text-accent">what comes next.</span>
-              </motion.span>
+            <span className="mt-[0.04em] block">
+              <SplitText text="Engineering" delay={heroBeat.headline + 0.1} onMount />{' '}
+              <SplitText
+                text="what comes next."
+                delay={heroBeat.headline + 0.14}
+                wordClassName="serif-accent text-accent"
+                onMount
+              />
             </span>
           </h1>
 
-          <motion.p
-            variants={heroLine}
-            className="mt-7 max-w-2xl text-base leading-relaxed text-secondary sm:text-lg"
-          >
+          <m.p {...block(heroBeat.summary)} className="mt-8 max-w-measure text-lead text-secondary">
             {profile.summary}
-          </motion.p>
+          </m.p>
 
-          {/* Focus areas */}
-          <motion.ul
-            variants={heroLine}
-            className="mt-7 flex flex-wrap gap-x-5 gap-y-2.5"
+          <m.ul
+            {...block(heroBeat.focus)}
+            className="mt-7 flex max-w-3xl flex-wrap gap-x-6 gap-y-2"
             aria-label="Core engineering focus"
           >
             {focusAreas.map((area) => (
-              <li key={area} className="flex items-center gap-2 font-mono text-[11px] text-tertiary">
-                <span className="h-1 w-1 rounded-full bg-[color:var(--accent)]" aria-hidden />
+              <li key={area} className="flex items-center gap-2.5 text-small text-secondary">
+                <span className="h-1 w-1 rounded-full bg-accent" aria-hidden />
                 {area}
               </li>
             ))}
-          </motion.ul>
+          </m.ul>
 
-          {/* Actions */}
-          <motion.div variants={heroLine} className="mt-9 flex flex-wrap items-center gap-3">
-            <Magnetic>
-              <Button onClick={() => scrollToSection('projects')}>
-                View Projects
-                <ArrowUpRight size={15} aria-hidden />
-              </Button>
-            </Magnetic>
-            <Magnetic>
-              <Button variant="secondary" onClick={() => scrollToSection('experience')}>
-                Explore Experience
-              </Button>
-            </Magnetic>
-            <Magnetic>
-              <ButtonLink variant="secondary" href={asset(profile.resumePath)} download>
-                <Download size={15} aria-hidden />
-                Resume
-              </ButtonLink>
-            </Magnetic>
-
-            <span className="mx-1 hidden h-5 w-px bg-[color:var(--hairline-strong)] sm:block" aria-hidden />
-
-            <div className="flex items-center gap-2">
-              <Magnetic>
-              <a
-                href={profile.github}
-                target="_blank"
-                rel="noreferrer noopener"
-                aria-label="GitHub profile"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-hairline text-secondary transition-all duration-300 hover:-translate-y-0.5 hover:border-[color:var(--accent)] hover:text-accent"
-              >
-                <GithubIcon size={16} />
+          <m.div {...block(heroBeat.actions)} className="mt-10 flex flex-wrap items-center gap-3">
+            <Link to="/#projects" className={buttonClass('primary', 'group')}>
+              View projects
+              <ArrowDown size={16} className="transition-transform duration-300 group-hover:translate-y-0.5" aria-hidden />
+            </Link>
+            <Link to="/#experience" className={buttonClass('secondary')}>
+              Explore experience
+            </Link>
+            <ButtonLink variant="secondary" href={asset(profile.resumePath)} download>
+              <Download size={16} aria-hidden />
+              Resume
+            </ButtonLink>
+            <span className="flex gap-2 sm:ml-2">
+              <a href={profile.github} target="_blank" rel="noreferrer noopener" aria-label="GitHub profile" className={profileLink}>
+                <GithubIcon size={18} />
               </a>
-              </Magnetic>
-              <Magnetic>
-              <a
-                href={profile.linkedin}
-                target="_blank"
-                rel="noreferrer noopener"
-                aria-label="LinkedIn profile"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-hairline text-secondary transition-all duration-300 hover:-translate-y-0.5 hover:border-[color:var(--accent)] hover:text-accent"
-              >
-                <LinkedinIcon size={16} />
+              <a href={profile.linkedin} target="_blank" rel="noreferrer noopener" aria-label="LinkedIn profile" className={profileLink}>
+                <LinkedinIcon size={18} />
               </a>
-              </Magnetic>
-            </div>
-          </motion.div>
-        </motion.div>
+            </span>
+          </m.div>
+        </m.div>
       </div>
 
-      {/* Scroll cue */}
-      <motion.button
-        type="button"
-        onClick={() => scrollToSection('about')}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 1.6, duration: 0.8 }}
-        style={{ opacity: contentOpacity }}
-        className="absolute bottom-6 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 text-tertiary transition-colors hover:text-accent sm:flex"
-        aria-label="Scroll to About"
-      >
-        <span className="eyebrow">Scroll</span>
-        <motion.span
-          animate={{ y: [0, 5, 0] }}
-          transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-        >
-          <ArrowDown size={14} aria-hidden />
-        </motion.span>
-      </motion.button>
+      {/* Scroll cue. Its line meets the thread that opens the next section. */}
+      <m.div {...block(heroBeat.cue)} className="absolute inset-x-0 bottom-0">
+        <div className="container-page">
+          <Link to="/#about" aria-label="Scroll to About" className="group relative flex h-24 w-fit items-start pl-6">
+            <span className="absolute inset-y-0 left-[3px] w-px overflow-hidden bg-hairline-strong" aria-hidden>
+              <m.span style={{ scaleY: cueLine }} className="absolute inset-0 origin-top bg-accent" />
+              <span className="absolute inset-x-0 top-0 h-1/4 animate-signal-drop bg-linear-to-b from-transparent to-accent" />
+            </span>
+            <m.span style={{ opacity: cueLabel }} className="text-meta text-tertiary transition-colors group-hover:text-accent">
+              Scroll
+            </m.span>
+          </Link>
+        </div>
+      </m.div>
     </section>
   );
 }

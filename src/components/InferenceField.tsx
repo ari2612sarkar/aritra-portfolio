@@ -1,331 +1,320 @@
 import { useEffect, useRef } from 'react';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 
-/**
- * Hero visualisation: a layered feed-forward field.
- *
- * Deliberately NOT a random particle constellation. Nodes sit in columns, edges
- * only ever run forward to the next column, and activity enters at the left and
- * cascades rightward: the shape of an inference pass or a staged pipeline,
- * which is what the work on this site actually is.
- *
- * Behaviour
- *  - A firing at column 0 propagates forward; each activated node re-fires a
- *    subset of its forward edges, so cascades fan out and die naturally.
- *  - Edge brightness tracks the activation of its endpoints, so you see the
- *    wavefront move rather than isolated dots.
- *  - The pointer acts as a local attention lens: nearby nodes and edges gain
- *    weight, falling off smoothly with distance.
- *
- * Performance
- *  - DPR capped at 2; column/row counts scale with viewport and are hard-capped.
- *  - Edges are precomputed once per layout, never searched per frame.
- *  - rAF pauses when scrolled out of view or the tab is hidden.
- *  - prefers-reduced-motion renders one composed static frame and stops.
- */
-
-type Node = {
-  x: number;
-  y: number;
-  bx: number;
-  by: number;
-  col: number;
-  act: number;
-  phase: number;
-};
-
+type Node = { x: number; y: number; col: number; act: number };
 type Edge = { a: number; b: number; w: number };
-type Pulse = { e: number; t: number; speed: number };
+type Pulse = { edge: number; t: number; speed: number };
 
+const LENS = 190;
+const FLOW_LINES = 5;
+
+/**
+ * The hero's signal field, in three layers at different depths:
+ *  1. long signal lines that drift slowly across the back, each carrying a packet;
+ *  2. a feed-forward lattice, drawn once to an offscreen canvas and blitted;
+ *  3. activity: pulses that cascade through the lattice column by column.
+ *
+ * Only the first and third are redrawn, which is what keeps the frame cheap.
+ * A mouse shifts the layers against each other by a few pixels. The loop runs at
+ * 30 fps on touch devices or when drawing is slow, stops when the field is off
+ * screen or the tab is hidden, and never starts under reduced motion.
+ */
 export function InferenceField({ className }: { className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const reduced = useReducedMotion();
 
   useEffect(() => {
     const canvas = ref.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d', { alpha: true });
-    if (!ctx) return;
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx) return;
+
+    const lattice = document.createElement('canvas');
+    const latticeCtx = lattice.getContext('2d')!;
+    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
     let w = 0;
     let h = 0;
+    let dpr = 1;
+    let cols = 0;
     let nodes: Node[] = [];
     let edges: Edge[] = [];
+    let outgoing: number[][] = [];
+    let inputs: number[] = [];
     let pulses: Pulse[] = [];
-    let cols = 0;
-    let raf = 0;
-    let running = true;
-    let t = 0;
+    let rgb = '45, 212, 191';
 
-    const ptr = { x: -9999, y: -9999, on: false };
-    const LENS = 190;
+    const color = (alpha: number) => `rgba(${rgb}, ${alpha.toFixed(3)})`;
 
-    const readAccent = () =>
-      getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#2dd4bf';
-    let accent = readAccent();
-    let rgb: [number, number, number] = [45, 212, 191];
+    function readAccent() {
+      const hex = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+      const n = parseInt(hex.slice(1), 16);
+      if (hex.length === 7 && !Number.isNaN(n)) rgb = `${n >> 16}, ${(n >> 8) & 255}, ${n & 255}`;
+    }
 
-    const parse = (hex: string): [number, number, number] => {
-      const s = hex.replace('#', '');
-      const n = parseInt(s.length === 3 ? s.split('').map((c) => c + c).join('') : s, 16);
-      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-    };
-    const col = (a: number) => `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${a})`;
+    function drawLattice() {
+      lattice.width = canvas!.width;
+      lattice.height = canvas!.height;
+      latticeCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      latticeCtx.lineWidth = 0.6;
+      for (const e of edges) {
+        latticeCtx.strokeStyle = color(0.1 * e.w);
+        latticeCtx.beginPath();
+        latticeCtx.moveTo(nodes[e.a].x, nodes[e.a].y);
+        latticeCtx.lineTo(nodes[e.b].x, nodes[e.b].y);
+        latticeCtx.stroke();
+      }
+      latticeCtx.fillStyle = color(0.26);
+      latticeCtx.beginPath();
+      for (const n of nodes) {
+        latticeCtx.moveTo(n.x + 1.1, n.y);
+        latticeCtx.arc(n.x, n.y, 1.1, 0, Math.PI * 2);
+      }
+      latticeCtx.fill();
+    }
 
     function layout() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const r = canvas!.getBoundingClientRect();
-      w = r.width;
-      h = r.height;
+      const rect = canvas!.getBoundingClientRect();
+      w = rect.width;
+      h = rect.height;
+      dpr = Math.min(window.devicePixelRatio || 1, finePointer ? 2 : 1.5);
       canvas!.width = Math.floor(w * dpr);
       canvas!.height = Math.floor(h * dpr);
-      ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       cols = Math.max(5, Math.min(12, Math.round(w / 105)));
       const rows = Math.max(5, Math.min(12, Math.round(h / 84)));
-
-      nodes = [];
-      // Inset the field so nodes never sit hard against the edges.
       const padX = w * 0.05;
       const padY = h * 0.1;
       const stepX = (w - padX * 2) / (cols - 1);
-      const stepY = (h - padY * 2) / Math.max(1, rows - 1);
+      const stepY = (h - padY * 2) / (rows - 1);
 
+      nodes = [];
       for (let c = 0; c < cols; c++) {
-        // Stagger alternate columns so the lattice does not read as a plain grid.
-        const offset = c % 2 === 0 ? 0 : stepY * 0.5;
-        const n = c % 2 === 0 ? rows : rows - 1;
-        for (let r2 = 0; r2 < n; r2++) {
-          const jx = (Math.random() - 0.5) * stepX * 0.22;
-          const jy = (Math.random() - 0.5) * stepY * 0.22;
-          const x = padX + c * stepX + jx;
-          const y = padY + r2 * stepY + offset + jy;
-          nodes.push({ x, y, bx: x, by: y, col: c, act: 0, phase: Math.random() * Math.PI * 2 });
+        // Alternate columns sit half a step down so this does not read as a grid.
+        const shifted = c % 2 === 1;
+        for (let r = 0; r < (shifted ? rows - 1 : rows); r++) {
+          nodes.push({
+            x: padX + c * stepX + (Math.random() - 0.5) * stepX * 0.22,
+            y: padY + (r + (shifted ? 0.5 : 0)) * stepY + (Math.random() - 0.5) * stepY * 0.22,
+            col: c,
+            act: 0,
+          });
         }
       }
 
-      // Forward-only edges: each node links to its nearest few in the next column.
+      // Forward-only edges to the nearest two nodes in the next column.
       edges = [];
-      const reach = stepY * 1.15; // keep connections local; no long diagonals
-      for (let i = 0; i < nodes.length; i++) {
-        if (nodes[i].col >= cols - 1) continue;
-        const nxt = nodes
-          .map((n, j) => ({ j, n }))
-          .filter((o) => o.n.col === nodes[i].col + 1 && Math.abs(o.n.by - nodes[i].by) <= reach)
-          .sort((p, q) => Math.abs(p.n.by - nodes[i].by) - Math.abs(q.n.by - nodes[i].by))
-          .slice(0, 2);
-        for (const o of nxt) edges.push({ a: i, b: o.j, w: 0.55 + Math.random() * 0.45 });
-      }
+      outgoing = nodes.map(() => []);
+      inputs = [];
+      nodes.forEach((n, i) => {
+        if (n.col === 0) inputs.push(i);
+        nodes
+          .map((other, j) => ({ j, col: other.col, d: Math.abs(other.y - n.y) }))
+          .filter((o) => o.col === n.col + 1 && o.d <= stepY * 1.15)
+          .sort((p, q) => p.d - q.d)
+          .slice(0, 2)
+          .forEach((o) => {
+            outgoing[i].push(edges.length);
+            edges.push({ a: i, b: o.j, w: 0.55 + Math.random() * 0.45 });
+          });
+      });
       pulses = [];
+      drawLattice();
     }
 
-    const outgoing = (i: number) => {
-      const out: number[] = [];
-      for (let e = 0; e < edges.length; e++) if (edges[e].a === i) out.push(e);
-      return out;
-    };
-
-    function fire(i: number, depth = 0) {
+    function fire(i: number) {
       nodes[i].act = 1;
-      if (depth > cols) return;
-      for (const e of outgoing(i)) {
-        // Fan out, but not down every edge: cascades should thin as they travel.
-        if (depth > 0 && Math.random() > 0.72) continue;
-        pulses.push({ e, t: 0, speed: 0.016 + Math.random() * 0.014 });
+      for (const edge of outgoing[i]) {
+        // Not down every edge: a cascade should thin as it travels.
+        if (nodes[i].col > 0 && Math.random() > 0.72) continue;
+        pulses.push({ edge, t: 0, speed: 0.016 + Math.random() * 0.014 });
       }
     }
+    const ignite = () => inputs.length && fire(inputs[(Math.random() * inputs.length) | 0]);
 
-    function ignite() {
-      const inputs: number[] = [];
-      for (let i = 0; i < nodes.length; i++) if (nodes[i].col === 0) inputs.push(i);
-      if (inputs.length) fire(inputs[(Math.random() * inputs.length) | 0]);
+    const pointer = { x: -9999, y: -9999, px: 0, py: 0 };
+    const eased = { x: 0, y: 0 };
+    let time = 0;
+
+    const flowY = (k: number, x: number) =>
+      h * (0.16 + 0.17 * k) +
+      Math.sin(x * 0.0042 + k * 1.7 + time * 0.11) * h * 0.045 +
+      Math.sin(x * 0.0089 - k + time * 0.07) * h * 0.02;
+
+    function traceFlow(k: number, from: number, to: number) {
+      ctx!.beginPath();
+      for (let x = from; x <= to; x += 26) {
+        if (x === from) ctx!.moveTo(x, flowY(k, x));
+        else ctx!.lineTo(x, flowY(k, x));
+      }
+      ctx!.stroke();
     }
 
-    function lens(x: number, y: number) {
-      if (!ptr.on) return 0;
-      const dx = x - ptr.x;
-      const dy = y - ptr.y;
-      const d = Math.hypot(dx, dy);
-      if (d > LENS) return 0;
-      const k = 1 - d / LENS;
-      return k * k; // smooth falloff
-    }
-
-    function render(step: boolean) {
+    function draw() {
+      ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx!.clearRect(0, 0, w, h);
 
-      // Edges
+      // 1. Signal lines, furthest back
+      ctx!.translate(eased.x * -6, eased.y * -4);
+      ctx!.lineWidth = 1;
+      for (let k = 0; k < FLOW_LINES; k++) {
+        ctx!.strokeStyle = color(0.07);
+        traceFlow(k, -40, w + 40);
+        const head = ((time * (22 + k * 5) + k * 311) % (w + 400)) - 200;
+        ctx!.strokeStyle = color(0.3);
+        traceFlow(k, head, head + 130);
+      }
+      ctx!.translate(eased.x * 18, eased.y * 12);
+
+      // 2. Lattice
+      ctx!.drawImage(lattice, 0, 0, w, h);
+
+      // 3. Activity
       for (const e of edges) {
         const a = nodes[e.a];
         const b = nodes[e.b];
         const flow = Math.max(a.act, b.act * 0.75);
-        const near = Math.max(lens((a.x + b.x) / 2, (a.y + b.y) / 2), 0);
-        const alpha = 0.085 * e.w + flow * 0.42 + near * 0.3;
-        if (alpha < 0.012) continue;
-        ctx!.strokeStyle = col(alpha);
+        const d = Math.hypot((a.x + b.x) / 2 - pointer.x, (a.y + b.y) / 2 - pointer.y);
+        const near = d < LENS ? (1 - d / LENS) ** 2 : 0;
+        if (flow < 0.03 && near < 0.03) continue;
+        ctx!.strokeStyle = color(flow * 0.42 + near * 0.3);
         ctx!.lineWidth = 0.5 + flow * 0.8 + near * 0.6;
         ctx!.beginPath();
         ctx!.moveTo(a.x, a.y);
         ctx!.lineTo(b.x, b.y);
         ctx!.stroke();
       }
-
-      // Pulses
       for (const p of pulses) {
-        const e = edges[p.e];
-        const a = nodes[e.a];
-        const b = nodes[e.b];
-        // Ease so a pulse accelerates out and settles in.
-        const tt = p.t < 0.5 ? 2 * p.t * p.t : 1 - (-2 * p.t + 2) ** 2 / 2;
-        const x = a.x + (b.x - a.x) * tt;
-        const y = a.y + (b.y - a.y) * tt;
-        const fade = Math.sin(p.t * Math.PI);
-        ctx!.fillStyle = col(0.75 * fade);
+        const a = nodes[edges[p.edge].a];
+        const b = nodes[edges[p.edge].b];
+        const t = p.t < 0.5 ? 2 * p.t * p.t : 1 - (-2 * p.t + 2) ** 2 / 2;
+        ctx!.fillStyle = color(0.75 * Math.sin(p.t * Math.PI));
         ctx!.beginPath();
-        ctx!.arc(x, y, 1.3, 0, Math.PI * 2);
-        ctx!.fill();
-        ctx!.fillStyle = col(0.1 * fade);
-        ctx!.beginPath();
-        ctx!.arc(x, y, 5, 0, Math.PI * 2);
+        ctx!.arc(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, 1.4, 0, Math.PI * 2);
         ctx!.fill();
       }
-
-      // Nodes
       for (const n of nodes) {
-        const near = lens(n.x, n.y);
-        const a = 0.22 + n.act * 0.72 + near * 0.5;
-        const r = 1.0 + n.act * 1.8 + near * 1.3;
-        if (n.act > 0.08) {
-          ctx!.fillStyle = col(n.act * 0.1);
-          ctx!.beginPath();
-          ctx!.arc(n.x, n.y, r + 5.5 * n.act, 0, Math.PI * 2);
-          ctx!.fill();
-        }
-        ctx!.fillStyle = col(a);
+        if (n.act < 0.03) continue;
+        ctx!.fillStyle = color(n.act * 0.1);
         ctx!.beginPath();
-        ctx!.arc(n.x, n.y, r, 0, Math.PI * 2);
+        ctx!.arc(n.x, n.y, 1 + 7.3 * n.act, 0, Math.PI * 2);
+        ctx!.fill();
+        ctx!.fillStyle = color(n.act * 0.9);
+        ctx!.beginPath();
+        ctx!.arc(n.x, n.y, 1 + n.act * 1.8, 0, Math.PI * 2);
         ctx!.fill();
       }
-
-      if (!step) return;
-
-      t += 0.0055;
-      for (const n of nodes) {
-        // Very slow breathing drift, anchored to the layout position.
-        n.x = n.bx + Math.sin(t + n.phase) * 2.4;
-        n.y = n.by + Math.cos(t * 0.82 + n.phase) * 2.4;
-        n.act *= 0.955;
-        if (n.act < 0.004) n.act = 0;
-      }
-
-      for (let i = pulses.length - 1; i >= 0; i--) {
-        pulses[i].t += pulses[i].speed;
-        if (pulses[i].t >= 1) {
-          fire(edges[pulses[i].e].b, nodes[edges[pulses[i].e].b].col);
-          pulses.splice(i, 1);
-        }
-      }
-      if (pulses.length < 70 && Math.random() < 0.12) ignite();
     }
 
-    function loop() {
-      if (!running) return;
-      render(true);
-      raf = requestAnimationFrame(loop);
+    function advance(steps: number) {
+      time += steps / 60;
+      eased.x += (pointer.px - eased.x) * Math.min(1, 0.05 * steps);
+      eased.y += (pointer.py - eased.y) * Math.min(1, 0.05 * steps);
+      const decay = 0.955 ** steps;
+      for (const n of nodes) n.act = n.act < 0.01 ? 0 : n.act * decay;
+      const arrived: number[] = [];
+      pulses = pulses.filter((p) => {
+        p.t += p.speed * steps;
+        if (p.t < 1) return true;
+        arrived.push(edges[p.edge].b);
+        return false;
+      });
+      arrived.forEach(fire);
+      if (pulses.length < 70 && Math.random() < 0.12 * steps) ignite();
     }
 
-    rgb = parse(accent);
+    readAccent();
     layout();
 
+    const themeObserver = new MutationObserver(() => {
+      readAccent();
+      drawLattice();
+      if (reduced) draw();
+    });
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+    let resizeTimer = 0;
+    const composeStill = () => {
+      // One composed frame: the structure mid-cascade, with no motion.
+      for (const n of nodes) if (n.col < 3) n.act = 0.75 - n.col * 0.25;
+      draw();
+    };
+    const onResize = () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        // Mobile browsers fire resize when the address bar hides. Ignore those.
+        const rect = canvas.getBoundingClientRect();
+        if (Math.abs(rect.width - w) < 1 && Math.abs(rect.height - h) < 120) return;
+        layout();
+        if (reduced) composeStill();
+      }, 180);
+    };
+    window.addEventListener('resize', onResize);
+
     if (reduced) {
-      // One composed frame: the structure, mid-cascade, with no motion.
-      for (let i = 0; i < nodes.length; i++) {
-        if (nodes[i].col < 3) nodes[i].act = Math.max(0, 0.75 - nodes[i].col * 0.25);
-      }
-      render(false);
-      return;
+      composeStill();
+      return () => {
+        window.clearTimeout(resizeTimer);
+        window.removeEventListener('resize', onResize);
+        themeObserver.disconnect();
+      };
     }
 
-    for (let i = 0; i < 5; i++) ignite();
+    let frame = 0;
+    let last = 0;
+    let onScreen = true;
+    let interval = finePointer ? 0 : 1000 / 31;
+    let cost = 0;
+
+    const loop = (now: number) => {
+      frame = requestAnimationFrame(loop);
+      const elapsed = now - last;
+      if (elapsed < interval) return;
+      last = now;
+      advance(Math.min(3, elapsed / (1000 / 60)));
+      const start = performance.now();
+      draw();
+      cost += (performance.now() - start - cost) * 0.05;
+      if (cost > 5) interval = 1000 / 31;
+    };
+    const sync = () => {
+      cancelAnimationFrame(frame);
+      if (onScreen && !document.hidden) {
+        last = performance.now();
+        frame = requestAnimationFrame(loop);
+      }
+    };
 
     const io = new IntersectionObserver(
-      ([en]) => {
-        const vis = en.isIntersecting && !document.hidden;
-        if (vis && !running) {
-          running = true;
-          loop();
-        } else if (!vis) {
-          running = false;
-          cancelAnimationFrame(raf);
-        }
+      ([entry]) => {
+        onScreen = entry.isIntersecting;
+        sync();
       },
-      { threshold: 0 },
+      { threshold: 0.12 },
     );
     io.observe(canvas);
+    document.addEventListener('visibilitychange', sync);
 
-    const onVis = () => {
-      if (document.hidden) {
-        running = false;
-        cancelAnimationFrame(raf);
-      } else if (!running) {
-        running = true;
-        loop();
-      }
-    };
+    // On the window, so the field responds under the headline as well.
     const onMove = (e: PointerEvent) => {
-      const r = canvas.getBoundingClientRect();
-      ptr.x = e.clientX - r.left;
-      ptr.y = e.clientY - r.top;
-      ptr.on = true;
+      if (!onScreen || e.pointerType !== 'mouse') return;
+      const rect = canvas.getBoundingClientRect();
+      pointer.x = e.clientX - rect.left;
+      pointer.y = e.clientY - rect.top;
+      pointer.px = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.py = (e.clientY / window.innerHeight) * 2 - 1;
     };
-    const onLeave = () => {
-      ptr.on = false;
-    };
-    const onDown = (e: PointerEvent) => {
-      // Tapping injects a cascade from the nearest input node.
-      const r = canvas.getBoundingClientRect();
-      const py = e.clientY - r.top;
-      let best = -1;
-      let bd = Infinity;
-      for (let i = 0; i < nodes.length; i++) {
-        if (nodes[i].col !== 0) continue;
-        const d = Math.abs(nodes[i].y - py);
-        if (d < bd) {
-          bd = d;
-          best = i;
-        }
-      }
-      if (best >= 0) fire(best);
-    };
+    if (finePointer) window.addEventListener('pointermove', onMove, { passive: true });
 
-    let rt = 0;
-    const onResize = () => {
-      window.clearTimeout(rt);
-      rt = window.setTimeout(layout, 180);
-    };
-    const themeObs = new MutationObserver(() => {
-      accent = readAccent();
-      rgb = parse(accent);
-    });
-    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-
-    document.addEventListener('visibilitychange', onVis);
-    canvas.addEventListener('pointermove', onMove);
-    canvas.addEventListener('pointerleave', onLeave);
-    canvas.addEventListener('pointerdown', onDown);
-    window.addEventListener('resize', onResize);
-    loop();
+    for (let i = 0; i < 4; i++) ignite();
+    sync();
 
     return () => {
-      running = false;
-      cancelAnimationFrame(raf);
-      window.clearTimeout(rt);
+      cancelAnimationFrame(frame);
+      window.clearTimeout(resizeTimer);
       io.disconnect();
-      themeObs.disconnect();
-      document.removeEventListener('visibilitychange', onVis);
-      canvas.removeEventListener('pointermove', onMove);
-      canvas.removeEventListener('pointerleave', onLeave);
-      canvas.removeEventListener('pointerdown', onDown);
+      themeObserver.disconnect();
+      document.removeEventListener('visibilitychange', sync);
+      window.removeEventListener('pointermove', onMove);
       window.removeEventListener('resize', onResize);
     };
   }, [reduced]);

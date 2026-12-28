@@ -1,57 +1,22 @@
-import type { Variants, Transition } from 'framer-motion';
+import type { Transition, Variants } from 'framer-motion';
 
 export const easeOutExpo: Transition['ease'] = [0.16, 1, 0.3, 1];
 
-/** Standard scroll reveal: rise and fade. */
-export const reveal: Variants = {
-  hidden: { opacity: 0, y: 24 },
-  visible: {
+/** Fires as an element clears the bottom edge, so text is never held back while it is being read. */
+export const viewportOnce = { once: true, margin: '0px 0px -8% 0px' } as const;
+
+/** The hero's opening sequence, in seconds. Everything has settled within about a second. */
+export const heroBeat = { name: 0, headline: 0, summary: 0.12, focus: 0.26, actions: 0.34, cue: 0.5 } as const;
+
+/**
+ * Hero blocks: the parent passes the delay through `custom`. They start dimmed
+ * rather than invisible, so the message is on screen from the very first frame.
+ */
+export const heroItem: Variants = {
+  hidden: { opacity: 0.35, y: 14 },
+  visible: (delay: number) => ({
     opacity: 1,
     y: 0,
-    transition: { duration: 0.7, ease: easeOutExpo },
-  },
+    transition: { duration: 0.6, ease: easeOutExpo, delay },
+  }),
 };
-
-/** Container that staggers its children's reveals. */
-export const staggerContainer = (stagger = 0.07, delay = 0): Variants => ({
-  hidden: {},
-  visible: {
-    transition: { staggerChildren: stagger, delayChildren: delay },
-  },
-});
-
-/** Child used inside staggerContainer. */
-export const staggerItem: Variants = {
-  hidden: { opacity: 0, y: 18 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: easeOutExpo } },
-};
-
-/** Hero lines: a taller rise, masked by overflow-hidden on the parent. */
-export const heroLine: Variants = {
-  hidden: { opacity: 0, y: '110%' },
-  visible: {
-    opacity: 1,
-    y: '0%',
-    transition: { duration: 0.95, ease: easeOutExpo },
-  },
-};
-
-/** Page-level transition for routed project pages. */
-export const pageTransition: Variants = {
-  hidden: { opacity: 0, y: 18, filter: 'blur(6px)' },
-  visible: {
-    opacity: 1,
-    y: 0,
-    filter: 'blur(0px)',
-    transition: { duration: 0.6, ease: easeOutExpo },
-  },
-  exit: {
-    opacity: 0,
-    y: -14,
-    filter: 'blur(4px)',
-    transition: { duration: 0.3, ease: 'easeIn' },
-  },
-};
-
-/** Viewport config shared by scroll reveals. */
-export const viewportOnce = { once: true, margin: '-80px' } as const;

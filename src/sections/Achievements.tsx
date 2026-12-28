@@ -1,8 +1,6 @@
-import { motion } from 'framer-motion';
+import { Reveal } from '@/components/Reveal';
 import { Section } from '@/components/Section';
-import { Tag } from '@/components/Tag';
 import { achievements } from '@/data/achievements';
-import { staggerContainer, staggerItem, viewportOnce } from '@/lib/motion';
 
 export function Achievements() {
   return (
@@ -12,33 +10,19 @@ export function Achievements() {
       title="Achievements"
       lead="Transcribed from my CV. Nothing here is inferred or rounded up."
     >
-      <motion.ul
-        variants={staggerContainer(0.07)}
-        initial="hidden"
-        whileInView="visible"
-        viewport={viewportOnce}
-        className="grid gap-4 sm:grid-cols-2"
-      >
-        {achievements.map((a) => (
-          <motion.li
-            key={a.title}
-            variants={staggerItem}
-            className="group relative overflow-hidden rounded-xl border border-hairline bg-raised p-6 transition-all duration-500 hover:-translate-y-0.5 hover:border-hairline-strong"
-          >
-            <div className="flex items-start justify-between gap-4">
-              <Tag tone="accent">{a.kind}</Tag>
-              <span className="font-mono text-[11px] tabular-nums text-tertiary">{a.year}</span>
-            </div>
-            <h3 className="mt-4 text-base font-medium leading-snug text-primary">{a.title}</h3>
-            <p className="mt-2 text-sm leading-relaxed text-secondary">{a.detail}</p>
-            <p className="mt-3 font-mono text-[11px] text-tertiary">{a.org}</p>
-            <span
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-px origin-left scale-x-0 bg-[color:var(--accent)] transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-x-100"
-              aria-hidden
-            />
-          </motion.li>
+      <ul className="grid gap-x-14 gap-y-10 md:grid-cols-2">
+        {achievements.map((a, i) => (
+          <Reveal as="li" key={a.title} delay={(i % 2) * 0.08} className="border-t border-hairline-strong pt-5">
+            <p className="flex items-baseline justify-between gap-4 text-meta text-tertiary">
+              <span className="text-accent">{a.kind}</span>
+              <span className="font-mono tabular-nums">{a.year}</span>
+            </p>
+            <h3 className="mt-3 text-h4 font-medium text-primary">{a.title}</h3>
+            <p className="mt-2 text-body text-secondary">{a.detail}</p>
+            <p className="mt-2 text-small text-tertiary">{a.org}</p>
+          </Reveal>
         ))}
-      </motion.ul>
+      </ul>
     </Section>
   );
 }

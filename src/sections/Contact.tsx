@@ -1,130 +1,110 @@
-import { motion } from 'framer-motion';
-import { ArrowUpRight, Download, FileText, Mail } from 'lucide-react';
+import * as m from 'framer-motion/m';
+import { Download, Mail } from 'lucide-react';
+import { ArrowOut } from '@/components/ArrowOut';
 import { GithubIcon, LinkedinIcon } from '@/components/BrandIcons';
 import { ButtonLink } from '@/components/Button';
+import { CopyButton } from '@/components/CopyButton';
+import { Reveal } from '@/components/Reveal';
+import { SectionHeader } from '@/components/Section';
+import { SplitText } from '@/components/SplitText';
 import { profile } from '@/data/profile';
-import { reveal, staggerContainer, staggerItem, viewportOnce } from '@/lib/motion';
-import { asset } from '@/lib/utils';
+import { easeOutExpo, viewportOnce } from '@/lib/motion';
+import { asset, trackPointer } from '@/lib/utils';
 
-const channels = [
-  {
-    id: 'email',
-    label: 'Email',
-    value: profile.email,
-    href: `mailto:${profile.email}`,
-    Icon: Mail,
-  },
-  {
-    id: 'github',
-    label: 'GitHub',
-    value: profile.githubHandle,
-    href: profile.github,
-    external: true,
-    Icon: GithubIcon,
-  },
-  {
-    id: 'linkedin',
-    label: 'LinkedIn',
-    value: 'aritra-sarkar',
-    href: profile.linkedin,
-    external: true,
-    Icon: LinkedinIcon,
-  },
-] as const;
+/** The address as it would be typed. */
+const typed = (url: string) => url.replace(/^https:\/\/(www\.)?/, '');
+
+const profiles = [
+  { label: 'GitHub', value: typed(profile.github), href: profile.github, Icon: GithubIcon },
+  { label: 'LinkedIn', value: typed(profile.linkedin), href: profile.linkedin, Icon: LinkedinIcon },
+];
 
 export function Contact() {
   return (
-    <section id="contact" className="relative scroll-mt-24 overflow-hidden py-24 sm:py-32">
-      <div className="grid-texture-fine pointer-events-none absolute inset-0 opacity-50" aria-hidden />
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{ background: 'radial-gradient(70% 60% at 50% 100%, var(--glow), transparent 70%)' }}
-        aria-hidden
-      />
-
-      <div className="relative mx-auto w-full max-w-6xl px-5 sm:px-8">
-        {/* Resume block */}
-        <motion.div
-          id="resume"
-          variants={reveal}
-          initial="hidden"
-          whileInView="visible"
-          viewport={viewportOnce}
-          className="mb-20 scroll-mt-24 rounded-2xl border border-hairline bg-raised p-7 sm:p-9"
+    <section id="contact" className="relative scroll-mt-8 pt-24 sm:pt-32">
+      <div className="container-page">
+        <SectionHeader
+          index="08"
+          lead="Open to engineering roles and collaborations across AI systems, backend infrastructure and data platforms. The fastest way to reach me is email."
         >
-          <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-4">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-hairline text-accent">
-                <FileText size={18} aria-hidden />
-              </span>
-              <div>
-                <span className="eyebrow">08 / Resume</span>
-                <h2 className="mt-2 text-xl font-medium text-primary">Full CV, as a PDF</h2>
-                <p className="mt-1.5 max-w-md text-sm leading-relaxed text-secondary">
-                  Education, all four roles, project summaries, technical skills and achievements.
-                </p>
-              </div>
-            </div>
-            <ButtonLink href={asset(profile.resumePath)} download className="shrink-0">
-              <Download size={15} aria-hidden />
-              Download Resume
-            </ButtonLink>
-          </div>
-        </motion.div>
+          <span className="block">
+            <SplitText text="Let’s build something" />
+          </span>
+          <SplitText text="that holds up." delay={0.12} wordClassName="serif-accent text-accent" />
+        </SectionHeader>
 
-        {/* Contact */}
-        <motion.div variants={reveal} initial="hidden" whileInView="visible" viewport={viewportOnce}>
-          <div className="flex items-baseline gap-4">
-            <span className="eyebrow tabular-nums">09</span>
-            <div className="rule flex-1" aria-hidden />
-          </div>
-          <h2 className="display mt-5 text-4xl text-primary sm:text-5xl lg:text-6xl">
-            Let&apos;s build something
-            <br />
-            <span className="serif-accent text-accent">that holds up.</span>
-          </h2>
-          <p className="mt-6 max-w-xl text-base leading-relaxed text-secondary">
-            Open to engineering roles and collaborations across AI systems, backend infrastructure
-            and data platforms. The fastest way to reach me is email.
+        {/* The address is plain text, so it can be selected as well as clicked or copied. */}
+        <Reveal className="flex flex-col gap-6 border-y border-hairline-strong py-8 lg:flex-row lg:items-center lg:justify-between">
+          <p className="font-mono text-[clamp(1.0625rem,0.7rem+1.7vw,1.875rem)] tracking-tight break-all text-primary select-all">
+            {profile.email}
           </p>
-        </motion.div>
+          <div className="flex shrink-0 flex-wrap items-center gap-3">
+            <ButtonLink href={`mailto:${profile.email}`}>
+              <Mail size={16} aria-hidden />
+              Email me
+            </ButtonLink>
+            <CopyButton text={profile.email} label="Copy email address" className="min-h-11" />
+          </div>
+        </Reveal>
 
-        <motion.ul
-          variants={staggerContainer(0.09)}
-          initial="hidden"
-          whileInView="visible"
-          viewport={viewportOnce}
-          className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-hairline bg-[color:var(--hairline)] sm:grid-cols-3"
-        >
-          {channels.map(({ id, label, value, href, Icon, ...rest }) => (
-            <motion.li key={id} variants={staggerItem}>
+        <div className="mt-6 grid gap-6 md:grid-cols-3">
+          {profiles.map(({ label, value, href, Icon }, i) => (
+            <Reveal key={label} delay={i * 0.07}>
               <a
                 href={href}
-                {...('external' in rest && rest.external
-                  ? { target: '_blank', rel: 'noreferrer noopener' }
-                  : {})}
-                className="group flex h-full flex-col justify-between gap-6 bg-[color:var(--surface)] p-7 transition-colors duration-400 hover:bg-[color:var(--surface-raised)]"
+                target="_blank"
+                rel="noreferrer noopener"
+                onPointerMove={trackPointer}
+                className="lift flex h-full flex-col justify-between gap-10 p-6"
               >
-                <div className="flex items-start justify-between">
-                  <span className="text-tertiary transition-colors duration-300 group-hover:text-accent">
-                    <Icon size={18} />
-                  </span>
-                  <ArrowUpRight
-                    size={15}
-                    className="text-tertiary transition-all duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent"
-                    aria-hidden
-                  />
-                </div>
-                <div>
-                  <span className="eyebrow">{label}</span>
-                  <p className="mt-1.5 break-all font-mono text-sm text-primary transition-colors group-hover:text-accent">
-                    {value}
-                  </p>
-                </div>
+                <span className="flex items-center justify-between text-secondary">
+                  <Icon size={22} />
+                  <ArrowOut size={18} />
+                </span>
+                <span>
+                  <span className="block text-h4 font-medium text-primary">{label}</span>
+                  <span className="mt-1 block text-small break-words text-tertiary">{value}</span>
+                </span>
               </a>
-            </motion.li>
+            </Reveal>
           ))}
-        </motion.ul>
+          <Reveal delay={0.14}>
+            <a
+              id="resume"
+              href={asset(profile.resumePath)}
+              download=""
+              onPointerMove={trackPointer}
+              className="lift group flex h-full flex-col justify-between gap-10 p-6"
+            >
+              <span className="flex items-center justify-between text-accent">
+                <Download size={22} className="transition-transform duration-300 group-hover:translate-y-1" aria-hidden />
+                <span className="font-mono text-meta">PDF</span>
+              </span>
+              <span>
+                <span className="block text-h4 font-medium text-primary">Download resume</span>
+                <span className="mt-1 block text-small text-tertiary">Education, roles and projects</span>
+              </span>
+            </a>
+          </Reveal>
+        </div>
+
+        {/* The thread that ran down the page comes to rest. */}
+        <div className="relative mx-auto mt-20 h-24 w-px" aria-hidden>
+          <m.span
+            className="absolute inset-0 origin-top bg-linear-to-b from-transparent to-accent"
+            initial={{ scaleY: 0 }}
+            whileInView={{ scaleY: 1 }}
+            viewport={viewportOnce}
+            transition={{ duration: 1.1, ease: easeOutExpo }}
+          />
+          <m.span
+            className="absolute -bottom-1 -left-[3px] h-[7px] w-[7px] rounded-full bg-accent"
+            initial={{ scale: 0 }}
+            whileInView={{ scale: 1 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.5, ease: easeOutExpo, delay: 0.7 }}
+          />
+        </div>
       </div>
     </section>
   );

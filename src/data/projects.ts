@@ -16,18 +16,42 @@ export type CaseStudyMetric = {
   note?: string;
 };
 
+/** A real screenshot committed to the project's repository, cropped to 16:10. */
+export type ProjectMedia = { file: string; width: number; alt: string; caption: string };
+
+/** Paired measurements that exist in the repository. `max` fixes the bar scale when it is not relative. */
+export type ComparisonData = {
+  title: string;
+  before: string;
+  after: string;
+  rows: {
+    label: string;
+    before: { amount: number; text: string };
+    after: { amount: number; text: string };
+    change: string;
+    max?: number;
+  }[];
+  source: string;
+};
+
+/** Copied verbatim from the public repository; `path` is linked so it can be checked. */
+export type CodeSnippet = { path: string; lang: 'python' | 'sql'; note: string; code: string };
+
 export type Project = {
   slug: string;
   name: string;
   tagline: string;
   category: string;
   period: string;
-  featured: boolean;
+  /** Shown full width at the top of the projects section. */
+  lead?: boolean;
   repo: string;
   liveUrl?: string;
   liveLabel?: string;
   status: 'Prototype' | 'Working system' | 'Research build' | 'Hackathon build';
   stack: string[];
+  /** Pipeline stages in order, condensed from the architecture below. */
+  flow: string[];
   /** 1. What problem it solves. */
   problem: string;
   /** 2. Why the problem matters. */
@@ -43,6 +67,9 @@ export type Project = {
   /** 9. Measured results. */
   metrics: CaseStudyMetric[];
   metricsVerified: string;
+  media?: ProjectMedia[];
+  comparisons?: ComparisonData[];
+  snippet?: CodeSnippet;
   /** 10. What could be improved next. */
   next: string[];
   limitations: string[];
@@ -56,7 +83,6 @@ export const projects: Project[] = [
       'Tells an MSME whether it can legally bid on a government tender, and shows the exact line on the exact page behind every answer.',
     category: 'Agentic AI · Document Intelligence · AWS',
     period: 'Oct 2026',
-    featured: true,
     repo: 'https://github.com/ari2612sarkar/tenderlens',
     liveUrl:
       'https://partyrock.aws/u/soviet1991/OCmIbF0Qg/TenderLens-Lite%253A-Government-Bid-Eligibility-Checker',
@@ -76,6 +102,8 @@ export const projects: Project[] = [
       'TypeScript',
       'Tailwind',
     ],
+    lead: true,
+    flow: ['Extract text', 'Two agents', 'Verify quotes', 'Apply rules', 'Report'],
     problem:
       'A government tender on GeM or CPPP is a 10–200 page bilingual PDF with the eligibility rules (turnover thresholds, similar-work experience, certifications, MSE and startup exemptions) buried in annexures and boilerplate. A small firm has to read all of it just to learn whether it is allowed to bid.',
     why:
@@ -154,6 +182,31 @@ export const projects: Project[] = [
     ],
     metricsVerified:
       'Test count from `pytest` functions in backend/tests (7 files). Sample tenders and scheme sources counted from data/samples and data/schemes/sources in the repository.',
+    media: [
+      {
+        file: 'tenderlens-verdict',
+        width: 942,
+        alt: 'TenderLens Lite compliance table listing each tender requirement, the company position, a status and the cited tender page',
+        caption: 'TenderLens Lite checking a real GeM bid against a demo company. Each row cites the tender page it relies on.',
+      },
+    ],
+    snippet: {
+      path: 'backend/tenderlens/grounding.py',
+      lang: 'python',
+      note: 'The check behind every citation. A quote passes only if each number in it appears on the cited page, or one directly beside it, and the wording matches there too.',
+      code: String.raw`def quote_on_page(quote: str, page: int, pages: dict[int, str]) -> bool:
+    q = _normalize(quote or "")
+    if not q:
+        return False
+    candidates = _candidates(page, pages)
+    if len(q) < _MIN_FUZZY_LEN:
+        return any(q in c for c in candidates)
+    numbers = re.findall(r"\d+(?:\.\d+)?", q)
+    for c in candidates:
+        if all(n in c for n in numbers) and fuzz.partial_ratio(q, c) >= _THRESHOLD:
+            return True
+    return False`,
+    },
     next: [
       'Deploy the full AWS stack. `scripts/deploy.sh` and the CDK stack exist and the PartyRock Lite version is live, but the production serverless stack has not been deployed, so there are no end-to-end latency or cost figures yet.',
       'Build a labelled evaluation set of tenders with known eligibility outcomes, to report extraction precision and recall rather than only the grounding guarantee.',
@@ -172,7 +225,6 @@ export const projects: Project[] = [
       'An agentic conversational RAG system over PDFs that grades its own retrieval, refines when the evidence is weak, and refuses when the documents do not contain the answer.',
     category: 'LLM Systems · Retrieval · Evaluation',
     period: 'Jul 2026 - Aug 2026',
-    featured: true,
     repo: 'https://github.com/ari2612sarkar/RAGent',
     status: 'Working system',
     stack: [
@@ -187,6 +239,8 @@ export const projects: Project[] = [
       'SQLite',
       'Streamlit',
     ],
+    lead: true,
+    flow: ['Analyse query', 'Route', 'Retrieve', 'Grade', 'Answer or refuse'],
     problem:
       'A naive RAG pipeline answers every question the same way: embed, retrieve top-k, generate. It cannot tell a follow-up from a new question, cannot tell "summarise this document" from "compare these two", and, most damagingly, cannot tell weak retrieval from good retrieval, so it answers confidently from irrelevant passages.',
     why:
@@ -266,6 +320,39 @@ export const projects: Project[] = [
     ],
     metricsVerified:
       'All figures read from the evaluation tables in the repository README and the committed result artefacts under evaluation/results (retrieval_20260925_023707_final, latency_retrieval_baseline/optimized_20260925, routing_20260925_022835). Test functions counted from the test suite.',
+    comparisons: [
+      {
+        title: 'Retrieval latency',
+        before: 'Rerank 20 candidates',
+        after: 'Rerank 10 candidates',
+        rows: [
+          { label: 'Retrieval p50', before: { amount: 1457.5, text: '1,457.5 ms' }, after: { amount: 673.2, text: '673.2 ms' }, change: '−53.8%' },
+          { label: 'Retrieval p95', before: { amount: 2050.4, text: '2,050.4 ms' }, after: { amount: 920, text: '920.0 ms' }, change: '−55.1%' },
+          { label: 'Cross-encoder p50', before: { amount: 1421.7, text: '1,421.7 ms' }, after: { amount: 644.9, text: '644.9 ms' }, change: '−54.6%' },
+        ],
+        source: '34 fixed queries run one after another, with one warm-up query excluded. Retrieval stage only.',
+      },
+      {
+        title: 'Ranking quality',
+        before: 'Dense retrieval only',
+        after: 'With reranking, top 10',
+        rows: [
+          { label: 'Hit@1', before: { amount: 0.533, text: '0.533' }, after: { amount: 0.567, text: '0.567' }, change: '+0.034', max: 1 },
+          { label: 'MRR@10', before: { amount: 0.672, text: '0.672' }, after: { amount: 0.7, text: '0.700' }, change: '+0.028', max: 1 },
+          { label: 'Hit@5', before: { amount: 0.85, text: '0.850' }, after: { amount: 0.867, text: '0.867' }, change: '+0.017', max: 1 },
+        ],
+        source: '60 questions, so the Hit@1 gain is about two questions. Reranking buys it with roughly 0.7 s of CPU time per query.',
+      },
+    ],
+    snippet: {
+      path: 'app/graph.py',
+      lang: 'python',
+      note: 'The edge that decides what happens after retrieval is graded. Weak evidence goes back for refinement, and the attempt cap is what keeps that loop bounded.',
+      code: String.raw`def _after_grade(self, state: RAGState) -> str:
+    if state["grade"] == "sufficient" or state["attempts"] >= self.settings.max_retrieval_attempts:
+        return "generate_answer"
+    return "refine_query"`,
+    },
     next: [
       'Measure end-to-end latency including generation. Only the retrieval stage is benchmarked; the README is explicit that full-graph latency is not yet measured.',
       'Measure retrieval quality with the LLM query rewrite enabled; it is currently unmeasured for underspecified follow-ups.',
@@ -284,7 +371,6 @@ export const projects: Project[] = [
       'A six-agent product-intelligence engine that goes from a metric anomaly to a root cause to a costed recommendation, with a SQL layer that cannot write.',
     category: 'Multi-Agent Systems · Backend · Analytics',
     period: 'Mar 2026 - Jun 2026',
-    featured: true,
     repo: 'https://github.com/ari2612sarkar/ProductIQ',
     status: 'Working system',
     stack: [
@@ -302,6 +388,7 @@ export const projects: Project[] = [
       'Grafana',
       'Docker',
     ],
+    flow: ['Anomaly', 'Investigate', 'Safe SQL', 'Root cause', 'Decision'],
     problem:
       'A product team sees DAU drop 4% and then spends two days in SQL working out why. The data needed to answer it (events, experiments, feedback, payments) exists, but connecting "the metric moved" to "this is what changed and this is what to do" is manual every single time.',
     why:
@@ -379,6 +466,19 @@ export const projects: Project[] = [
     ],
     metricsVerified:
       'Endpoints counted from @router decorators in api/routes (3+3+2+5+3+4+4 = 24, excluding 2 in main.py). Entities from 16 __tablename__ declarations in db/. Safety controls from the 18 comma-separated patterns in `sql_forbidden_keywords` in config/settings.py. Row cap and timeout from sql_max_rows and sql_query_timeout in the same file.',
+    snippet: {
+      path: 'agents/sql_agent/validator.py',
+      lang: 'python',
+      note: 'The crude check runs before the parser on purpose, so it still fires on SQL that is too malformed to parse.',
+      code: String.raw`# Guardrail for nested SELECT patterns, including malformed SQL.
+inline_subquery_count = len(re.findall(r"\(\s*SELECT\b", sql_upper))
+if inline_subquery_count > self.max_subqueries:
+    errors.append(f"Too many subquery expressions: {inline_subquery_count} (max: {self.max_subqueries})")
+
+# 1. Parse SQL
+try:
+    parsed = sqlglot.parse_one(sql, dialect="postgres")`,
+    },
     next: [
       'Report agent-level evaluation results. An `evaluation/` package exists with sql_eval, rag_eval, agent_eval and e2e_eval suites, but no result artefacts are committed, so there are no accuracy figures to publish.',
       'Benchmark the full investigation path end to end on a known-cause dataset, to measure whether root-cause conclusions are actually correct rather than merely well-formed.',
@@ -397,10 +497,10 @@ export const projects: Project[] = [
       'A ~17M-parameter decoder-only language model written from scratch on a 4 GB GPU: no nn.Transformer, no pretrained weights, and a report that states what has not been measured.',
     category: 'Deep Learning · Systems · From Scratch',
     period: 'Sept 2025 - Jan 2026',
-    featured: true,
     repo: 'https://github.com/ari2612sarkar/Forge_GPT',
     status: 'Research build',
     stack: ['Python 3.11', 'PyTorch', 'CUDA', 'AMP fp16', 'pytest', 'GGUF'],
+    flow: ['Tokenise', 'Attention', 'Block', 'Train loop', 'Quantise'],
     problem:
       'Calling a transformer API teaches you nothing about why it works. Byte-level BPE, RoPE, RMSNorm, SwiGLU, weight tying, gradient accumulation and quantisation are each a specific decision with a specific consequence, and those consequences are invisible when the implementation is a library import.',
     why:
@@ -476,6 +576,20 @@ Phase 7  Quantize · GGUF · serve     ──► INT8/INT4 · KV cache · stream
     ],
     metricsVerified:
       'Parameter count and architecture from src/config.py (n_layer 8, d_model 384, d_head 64, vocab 8192) and the parameter table in REPORT.md. Baseline floor, BPE compression ratio and the Chinchilla table are measured results recorded in REPORT.md Phases 0, 1 and 6. Test functions counted from the test suite.',
+    snippet: {
+      path: 'src/train.py',
+      lang: 'python',
+      note: 'The division by N is the line the equivalence test pins. Without it, accumulating over four micro-batches multiplies the learning rate by four without any error.',
+      code: String.raw`optimizer.zero_grad(set_to_none=True)
+losses = []
+for x, y in micro_batches:
+    with torch.autocast(device_type=device_type, dtype=torch.float16,
+                        enabled=amp and device_type == "cuda"):
+        _, loss = model(x, y)
+    losses.append(loss.item())
+    scaled_loss = loss / N
+    scaler.scale(scaled_loss).backward()`,
+    },
     next: [
       'Complete the full training run. REPORT.md states no training run has been recorded, so there is no trained-model loss, perplexity, bits-per-char or peak-VRAM figure yet. The two slow acceptance tests exist and have not been run.',
       'Publish INT8/INT4 quality and latency deltas once training produces a checkpoint to quantise.',
@@ -494,7 +608,6 @@ Phase 7  Quantize · GGUF · serve     ──► INT8/INT4 · KV cache · stream
       'Compares truck routes by the weather forecast at the time the truck will actually be at each point, not the weather now.',
     category: 'Full Stack · Geospatial · Decision Support',
     period: 'Dec 2026',
-    featured: true,
     repo: 'https://github.com/ari2612sarkar/Weather_Awareness_Truck_Routing_System',
     status: 'Working system',
     stack: [
@@ -510,6 +623,7 @@ Phase 7  Quantize · GGUF · serve     ──► INT8/INT4 · KV cache · stream
       'Redis',
       'gunicorn',
     ],
+    flow: ['Trip', 'Routes', 'Road ETAs', 'Forecast', 'Risk rank'],
     problem:
       'A dispatcher choosing between truck routes can see the weather along each one right now. What matters is the weather at each point at the hour the truck will actually reach it, and on a long haul that is a different forecast entirely.',
     why:
@@ -586,6 +700,21 @@ Phase 7  Quantize · GGUF · serve     ──► INT8/INT4 · KV cache · stream
     ],
     metricsVerified:
       'Test functions counted from the backend test suite (14 modules). Route alternatives, forecast horizon, checkpoint intervals and load range from the feature specification in the repository README.',
+    snippet: {
+      path: 'backend/routing/services/route_ranker.py',
+      lang: 'python',
+      note: 'Lexicographic ranking. The key is a tuple of criteria in order of severity, so a lower tier can never outvote a higher one, and routes without forecast data are never ranked at all.',
+      code: String.raw`def _sort_key(item: RankingInput) -> tuple[float, ...]:
+    return tuple(criterion.value(item) for criterion in CRITERIA)
+
+
+def rank_routes(candidates: Sequence[RankingInput]) -> RankingResult:
+    assessable = [c for c in candidates if c.summary.average_risk is not None]
+    unassessable = [c for c in candidates if c.summary.average_risk is None]
+
+    # Python's sort is stable: exact ties keep the routing provider's order.
+    ordered = sorted(assessable, key=_sort_key)`,
+    },
     next: [
       'Add a real evaluation: replay historical trips against recorded forecasts and actual conditions to measure how often the recommended route was in fact the safer one.',
       'Support multi-day hauls, which exceed the 48-hour forecast horizon the system currently refuses to extrapolate past.',
@@ -604,10 +733,10 @@ Phase 7  Quantize · GGUF · serve     ──► INT8/INT4 · KV cache · stream
       'An inference observatory for local LLMs: TTFT, TPOT and throughput on every request, SJF scheduling with three-tier backpressure, and a VRAM circuit breaker.',
     category: 'LLM Infrastructure · Systems · Observability',
     period: 'May 2026',
-    featured: true,
     repo: 'https://github.com/ari2612sarkar/LLM_Inference_Lab',
     status: 'Research build',
     stack: ['Python 3.10+', 'FastAPI', 'SSE', 'Ollama', 'SQLite', 'nvidia-ml-py', 'Vanilla JS'],
+    flow: ['Request', 'SJF queue', 'VRAM breaker', 'Stream', 'Log'],
     problem:
       'Running a local LLM is one command. Knowing how it behaves (time to first token, inter-token latency, what happens to both when eight requests arrive at once, and how close the GPU is to falling over) requires instrumentation that running it does not give you.',
     why:
@@ -687,6 +816,19 @@ Phase 7  Quantize · GGUF · serve     ──► INT8/INT4 · KV cache · stream
     ],
     metricsVerified:
       'All figures read from the repository README feature list, the preset table, and docs/ARCHITECTURE.md. These describe implemented capability; the repository commits no benchmark result artefacts, so no throughput or latency numbers are claimed.',
+    snippet: {
+      path: 'backend/scheduler.py',
+      lang: 'python',
+      note: 'Backpressure as three explicit states. Queue pressure and VRAM pressure both lead to shedding, whichever arrives first.',
+      code: String.raw`def current_state(self) -> str:
+    gpu = get_gpu_stats()
+    capacity = (self._active + self._waiting) / MAX_CONCURRENT
+    if capacity >= HARD_LIMIT_PCT or gpu.vram_used_pct >= VRAM_OOM_THRESHOLD_PCT:
+        return "SHEDDING"
+    if capacity >= SOFT_LIMIT_PCT:
+        return "THROTTLING"
+    return "NORMAL"`,
+    },
     next: [
       'Commit benchmark result artefacts. The harness measures TTFT/TPOT/throughput but no results are in the repository, so no performance figures are published here.',
       'Add an automated test suite. The repository currently has none.',
@@ -705,7 +847,6 @@ Phase 7  Quantize · GGUF · serve     ──► INT8/INT4 · KV cache · stream
       'Payments analytics that separates real growth from reliability problems, with 40 documented SQL questions and a query explorer that cannot write.',
     category: 'Payments Analytics · SQL · Data Quality',
     period: 'Nov 2026',
-    featured: false,
     repo: 'https://github.com/ari2612sarkar/PayPulse',
     status: 'Working system',
     stack: [
@@ -722,6 +863,7 @@ Phase 7  Quantize · GGUF · serve     ──► INT8/INT4 · KV cache · stream
       'pytest',
       'Playwright',
     ],
+    flow: ['Generate', 'Validate', 'SQL views', 'API', 'Dashboard'],
     problem:
       'A payments team watching one total-volume chart cannot tell growth from a reliability problem, see which merchants have quietly stopped, or find the settlements nobody has paid. Each of those questions needs its own definition, its own denominator and its own time window.',
     why:
@@ -807,6 +949,50 @@ Phase 7  Quantize · GGUF · serve     ──► INT8/INT4 · KV cache · stream
     ],
     metricsVerified:
       'The dataset was rebuilt from the repository on 26 Dec 2026 and the backend suite was run: 125 cases passed. Attempts, the 40 lapsed merchants and the peak z-score were read from that build. The earlier detector figures come from docs/FINAL_CORRECTIONS.md and the README.',
+    media: [
+      {
+        file: 'paypulse-overview',
+        width: 1440,
+        alt: 'PayPulse executive overview with payment counts, attempt and intent success rates, a transaction value chart and payment mix',
+        caption: 'The executive overview. Attempt and intent success rates sit side by side, and the banner marks the data as simulated.',
+      },
+      {
+        file: 'paypulse-anomalies',
+        width: 1440,
+        alt: 'PayPulse anomaly monitoring page ranking bank and time-of-day failure anomalies by z-score',
+        caption: 'Bank and time-of-day anomalies. The planted evening outage on one bank ranks first.',
+      },
+      {
+        file: 'paypulse-cohorts',
+        width: 1440,
+        alt: 'PayPulse cohort retention table with a written note above it explaining why the curve rises',
+        caption: 'Cohort retention, with the reason the curve rises written directly above the table.',
+      },
+    ],
+    comparisons: [
+      {
+        title: 'Finding what was planted',
+        before: 'First version',
+        after: 'After the rebuild',
+        rows: [
+          { label: 'Bank outage, peak z-score', before: { amount: 2.8, text: '2.80, missed' }, after: { amount: 11.29, text: '11.29' }, change: 'now ranked first' },
+          { label: 'Declining merchants found', before: { amount: 0, text: '0 of 40' }, after: { amount: 40, text: '40 of 40' }, change: '+40' },
+        ],
+        source: 'Both patterns are injected by the data generator, so there is a known answer to test against.',
+      },
+    ],
+    snippet: {
+      path: 'sql/models.sql',
+      lang: 'sql',
+      note: 'The core of the rebuilt detector: a trailing median per bank and time of day, then a binomial z-score against it. The current day is excluded from its own baseline.',
+      code: String.raw`windowed AS (
+ SELECT *,median(p) OVER w med,count(*) OVER w history
+ FROM grain WINDOW w AS(PARTITION BY bank_identifier,day_part ORDER BY date ROWS BETWEEN 28 PRECEDING AND 1 PRECEDING)
+), scored AS (
+ SELECT *,(p-med)/sqrt(med*(1-med)/attempts) z_score
+ FROM windowed WHERE attempts>=40 AND history>=14 AND med>0 AND med<1
+)`,
+    },
     next: [
       'Bring in real observed payment data under verified terms, since the current findings only describe a simulation.',
       'Model refunds, reversals and settlement fees, which the present volume figures leave out.',
@@ -826,12 +1012,12 @@ Phase 7  Quantize · GGUF · serve     ──► INT8/INT4 · KV cache · stream
       'Predicts the top-three finishers of a Formula 1 Grand Prix from qualifying data, served as a Flask application.',
     category: 'Machine Learning · Web Application',
     period: 'Apr 2025 - Jun 2025',
-    featured: false,
     repo: 'https://github.com/ari2612sarkar/F1_Predictive_Neural_Network_APP',
     liveUrl: 'https://f1-podium-predictor.onrender.com',
     liveLabel: 'Live app (Render)',
     status: 'Working system',
     stack: ['Python', 'TensorFlow/Keras', 'scikit-learn', 'Pandas', 'Flask', 'Gunicorn', 'Render'],
+    flow: ['Ergast data', 'Features', 'Preprocess', 'Classifier', 'Flask app'],
     problem:
       'Qualifying position is the strongest single signal for a Grand Prix result, but it is far from sufficient: driver form, constructor reliability and circuit characteristics all move the outcome. The question is how much of a podium result is predictable from pre-race information alone.',
     why:
@@ -899,6 +1085,14 @@ Phase 7  Quantize · GGUF · serve     ──► INT8/INT4 · KV cache · stream
     ],
     metricsVerified:
       'Read directly from the evaluation output committed in model/F1 Neural Network Model.ipynb: accuracy 0.956221, full per-class classification report, and confusion matrix [[342, 7], [12, 73]]. Row count verified as 2,169 data rows in model/cleaned_data.csv.',
+    media: [
+      {
+        file: 'f1-podium',
+        width: 1440,
+        alt: 'F1 Podium Predictor results page showing a predicted top three for the Bahrain Grand Prix with a model score for each driver',
+        caption: 'A prediction for the 2025 Bahrain Grand Prix, made from that weekend\'s qualifying data.',
+      },
+    ],
     next: [
       'Add the XGBoost and hybrid-ensemble comparison. The current public repository contains the neural network only: no XGBoost model or ensemble is present in it.',
       'Add FastF1 telemetry features. The repository uses Ergast CSV exports; FastF1 is not a dependency of it.',
@@ -912,5 +1106,4 @@ Phase 7  Quantize · GGUF · serve     ──► INT8/INT4 · KV cache · stream
   },
 ];
 
-export const featuredProjects = projects.filter((p) => p.featured);
 export const getProject = (slug: string) => projects.find((p) => p.slug === slug);

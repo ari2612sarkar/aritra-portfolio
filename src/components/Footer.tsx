@@ -1,54 +1,41 @@
-import { profile } from '@/data/profile';
+import { ArrowUp } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { GithubIcon, LinkedinIcon } from '@/components/BrandIcons';
-import { scrollToSection } from '@/lib/utils';
+import { profile } from '@/data/profile';
+
+const icon =
+  'flex h-11 w-11 items-center justify-center rounded-full text-tertiary transition-[color,transform] duration-300 hover:-translate-y-0.5 hover:text-accent active:translate-y-0 active:scale-90';
 
 export function Footer() {
   return (
-    <footer className="border-t border-hairline">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-5 py-9 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+    <footer className="relative border-t border-hairline">
+      <div className="container-page flex flex-col gap-6 py-10 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <button
-            type="button"
-            onClick={() => scrollToSection('hero')}
-            className="font-mono text-sm text-primary transition-colors hover:text-accent"
-          >
-            <span className="text-accent">/</span> {profile.name.toLowerCase().replace(' ', '')}
-          </button>
-          <p className="mt-1.5 font-mono text-[11px] text-tertiary">
+          <p className="text-small font-medium text-primary">{profile.name}</p>
+          <p className="mt-1 text-meta text-tertiary">
             {profile.role} · {profile.institution}
           </p>
         </div>
-
-        <div className="flex items-center gap-5">
-          <a
-            href={profile.github}
-            target="_blank"
-            rel="noreferrer noopener"
-            aria-label="GitHub"
-            className="text-tertiary transition-colors hover:text-accent"
-          >
-            <GithubIcon size={15} />
+        <div className="-ml-3 flex items-center gap-1 sm:ml-0">
+          <a href={profile.github} target="_blank" rel="noreferrer noopener" aria-label="GitHub" className={icon}>
+            <GithubIcon size={18} />
           </a>
-          <a
-            href={profile.linkedin}
-            target="_blank"
-            rel="noreferrer noopener"
-            aria-label="LinkedIn"
-            className="text-tertiary transition-colors hover:text-accent"
-          >
-            <LinkedinIcon size={15} />
+          <a href={profile.linkedin} target="_blank" rel="noreferrer noopener" aria-label="LinkedIn" className={icon}>
+            <LinkedinIcon size={18} />
           </a>
-          <a
-            href={`mailto:${profile.email}`}
-            className="font-mono text-[11px] text-tertiary transition-colors hover:text-accent"
+          <Link
+            to="/"
+            className="group ml-2 inline-flex min-h-11 items-center gap-2 text-small text-secondary transition-colors hover:text-accent"
           >
-            {profile.email}
-          </a>
+            Back to top
+            <ArrowUp size={15} className="transition-transform duration-300 group-hover:-translate-y-0.5" aria-hidden />
+          </Link>
         </div>
       </div>
-      <div className="mx-auto w-full max-w-6xl px-5 pb-8 sm:px-8">
-        <p className="font-mono text-[10px] leading-relaxed text-tertiary">
-          Built with React, Vite, TypeScript, Tailwind CSS and Motion. Project metrics were read from the repositories they describe.
+      <div className="container-page pb-10">
+        <p className="max-w-lg text-meta text-tertiary">
+          Built with React, Vite, TypeScript, Tailwind CSS and Motion. Project metrics were read from the
+          repositories they describe.
         </p>
       </div>
     </footer>

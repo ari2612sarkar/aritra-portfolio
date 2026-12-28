@@ -1,22 +1,32 @@
 import { useEffect, useState } from 'react';
 
-/** Returns the id of the section currently closest to the top of the viewport. */
-export function useScrollSpy(ids: readonly string[], offset = 120): string {
-  const [active, setActive] = useState(ids[0] ?? '');
+/**
+ * Id of the section crossing a line 35% down the viewport, or '' when none is.
+ * An observer rather than a scroll listener, so scrolling does no layout reads.
+ * `routeKey` re-attaches it when a route change replaces the sections.
+ */
+export function useScrollSpy(ids: readonly string[], routeKey: string): string {
+  const [active, setActive] = useState('');
 
   useEffect(() => {
-    const onScroll = () => {
-      let current = ids[0] ?? '';
-      for (const id of ids) {
-        const el = document.getElementById(id);
-        if (el && el.getBoundingClientRect().top <= offset) current = id;
-      }
-      setActive(current);
-    };
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, [ids, offset]);
+    setActive('');
+    const crossing = new Set<string>();
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) crossing.add(e.target.id);
+          else crossing.delete(e.target.id);
+        }
+        setActive(ids.filter((id) => crossing.has(id)).at(-1) ?? '');
+      },
+      { rootMargin: '-35% 0px -64% 0px' },
+    );
+    for (const id of ids) {
+      const el = document.getElementById(id);
+      if (el) io.observe(el);
+    }
+    return () => io.disconnect();
+  }, [ids, routeKey]);
 
   return active;
 }

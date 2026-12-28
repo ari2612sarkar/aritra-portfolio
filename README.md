@@ -22,6 +22,9 @@ The content of this site is treated as data with provenance, not copy.
 - Where a source conflicts with another, the conflict is stated in the data file rather than
   resolved silently. See the F1 case study's limitations.
 - No project claims users, customers, revenue, production traffic or business impact.
+- Screenshots are cropped from the project repositories and captioned with what they show, including
+  when the data is synthetic. Code excerpts are verbatim and link to the file they came from.
+- Before and after charts exist only where a repository records both measurements.
 
 If you fork this, replace the files in `src/data/`, where all content lives.
 
@@ -35,11 +38,11 @@ If you fork this, replace the files in `src/data/`, where all content lives.
 | Build | Vite 8 | Fast builds, first-class TS, simple static output |
 | Language | TypeScript 7 (strict) | Content is typed, so a malformed case study fails the build |
 | Styling | Tailwind CSS 4 | Design tokens in CSS variables, theming without a runtime |
-| Motion | Motion (framer-motion) | Scroll reveals, layout transitions, reduced-motion support |
+| Motion | Motion (framer-motion) | Scroll reveals and scroll-linked values, loaded through `LazyMotion` |
 | Icons | lucide-react | Tree-shaken SVG icons |
 | Routing | React Router 7 | Routed case-study pages with a shared shell |
 
-Total production JS is roughly 173 kB gzipped across three chunks (React, Motion, app).
+Total production JS is roughly 182 kB gzipped across three chunks (React, Motion, app).
 
 ---
 
@@ -49,13 +52,19 @@ Total production JS is roughly 173 kB gzipped across three chunks (React, Motion
 aritra-portfolio/
 ├── public/
 │   ├── favicon.svg            # monogram mark
+│   ├── images/                # project screenshots, WebP at two widths
 │   ├── og-image.png           # 1200×630 social preview
 │   ├── resume.pdf             # downloadable CV
 │   ├── robots.txt
 │   └── sitemap.xml
 ├── src/
-│   ├── components/            # Nav, Footer, Section, Button, Tag, ProjectCard,
-│   │                          # SignalLattice (hero canvas), BrandIcons, Reveal
+│   ├── assets/fonts/          # self-hosted font subsets and their licences
+│   ├── components/
+│   │   ├── InferenceField     # hero canvas
+│   │   ├── SignalThread       # scroll-linked line that joins the sections
+│   │   ├── Reveal, SplitText  # the only two entrance animations
+│   │   ├── ProjectCard, SignalPath, StatusBadge, CountUp
+│   │   └── ArchitectureDiagram, Comparison, CodeExcerpt, ProjectImage
 │   ├── sections/              # Hero, About, Experience, Projects, Expertise,
 │   │                          # Approach, GithubActivity, Achievements, Contact
 │   ├── pages/                 # HomePage, ProjectPage (case study), NotFoundPage (404)
@@ -66,8 +75,8 @@ aritra-portfolio/
 │   │   ├── expertise.ts       # capability groups, engineering approach
 │   │   ├── achievements.ts    # CV-transcribed achievements
 │   │   └── github.ts          # repository highlights
-│   ├── hooks/                 # useTheme, useReducedMotion, useScrollSpy
-│   ├── lib/                   # motion variants, class and asset helpers
+│   ├── hooks/                 # useTheme, useReducedMotion, useScrollSpy, useRouteScroll
+│   ├── lib/                   # motion timing, view transitions, highlighter, helpers
 │   ├── styles/index.css       # design tokens, themes, utilities
 │   ├── App.tsx                # shell + routes
 │   └── main.tsx               # entry
@@ -140,15 +149,28 @@ Two differences from Render are handled in the workflow:
 
 ---
 
+## Design system
+
+Tokens live in the `@theme` block of `src/styles/index.css`. Text uses one scale: label 12 px, meta 13,
+small 15, body 16 to 17, prose 17 to 18, lead 17 to 19, then four heading steps. Paragraphs are held to
+two reading measures, so nothing spans the full page.
+
+Motion follows three rules: it plays once, it moves only `transform` and `opacity`, and it never holds
+text back. The hero copy is legible from its first frame, and each element reveals on its own position.
+
 ## Accessibility and performance
 
-- Semantic landmarks, a skip link, one `h1` per page, and `aria-label` on every icon-only control.
-- Visible focus rings on all interactive elements.
-- `prefers-reduced-motion` is respected globally in CSS and in the hero canvas, which renders a
-  single static frame instead of animating.
-- The hero canvas caps device pixel ratio at 2, scales node count to viewport area with a hard cap,
-  and pauses its animation loop when scrolled out of view or when the tab is hidden.
-- Verified with no console errors and no horizontal overflow at 1440, 1366, 834 and 390 px.
+- Semantic landmarks, a skip link, one `h1` per page, and a name on every icon-only control.
+- Visible focus on every interactive element. The mobile menu makes the page behind it inert, closes on
+  Escape and returns focus.
+- Text contrast is at least 4.5:1 in both themes.
+- Under `prefers-reduced-motion` content is present without waiting for scroll, counters show their
+  final value, view transitions are skipped and the hero canvas draws one still frame.
+- The hero canvas blits a pre-rendered lattice and redraws only what is active. It stops when it is off
+  screen or the tab is hidden, and drops to 30 fps on touch devices or when a frame is slow to draw.
+- Fonts are self-hosted with a metric-matched fallback, and images have fixed dimensions, so nothing
+  shifts while loading.
+- Back and forward restore the previous scroll position.
 
 ---
 

@@ -1,120 +1,118 @@
-import { motion, useMotionTemplate, useMotionValue } from 'framer-motion';
-import { Link } from 'react-router-dom';
-import { ArrowUpRight, ExternalLink } from 'lucide-react';
+import { ArrowRight, ExternalLink } from 'lucide-react';
+import { ArrowOut } from '@/components/ArrowOut';
 import { GithubIcon } from '@/components/BrandIcons';
-import { Tag } from '@/components/Tag';
-import type { Project } from '@/data/projects';
-import { staggerItem } from '@/lib/motion';
+import { Comparison } from '@/components/Comparison';
 import { CountUp } from '@/components/CountUp';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { ProjectImage } from '@/components/ProjectImage';
+import { SignalPath } from '@/components/SignalPath';
+import { StatusBadge } from '@/components/StatusBadge';
+import { TransitionLink } from '@/components/TransitionLink';
+import type { Project } from '@/data/projects';
+import { cx, pad2, trackPointer } from '@/lib/utils';
 
+const STACK_SHOWN = 5;
+const secondaryAction =
+  'relative z-10 inline-flex min-h-11 items-center gap-2 text-small text-secondary transition-colors hover:text-accent active:opacity-70';
+
+/**
+ * The card's own link is stretched over it, so anywhere opens the case study
+ * while Source and Live stay separate targets above it.
+ */
 export function ProjectCard({ project, index }: { project: Project; index: number }) {
-  const topMetrics = project.metrics.slice(0, 3);
-  const reduced = useReducedMotion();
-
-  // Spotlight follows the cursor across the card rather than sitting in a
-  // fixed spot, so the surface reads as lit from where you are pointing.
-  const mx = useMotionValue(50);
-  const my = useMotionValue(0);
-  const spotlight = useMotionTemplate`radial-gradient(42% 56% at ${mx}% ${my}%, var(--glow), transparent 72%)`;
-
-  const onMove = (e: React.PointerEvent<HTMLElement>) => {
-    if (reduced) return;
-    const r = e.currentTarget.getBoundingClientRect();
-    mx.set(((e.clientX - r.left) / r.width) * 100);
-    my.set(((e.clientY - r.top) / r.height) * 100);
-  };
+  const { lead, comparisons, media } = project;
+  const more = project.stack.length - STACK_SHOWN;
+  const image = media?.[0];
 
   return (
-    <motion.article
-      variants={staggerItem}
-      onPointerMove={onMove}
-      className="group relative flex flex-col overflow-hidden rounded-2xl border border-hairline bg-raised transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 hover:border-hairline-strong hover:shadow-depth"
-    >
-      {/* Cursor-tracked spotlight */}
-      <motion.span
-        className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
-        style={{ background: reduced ? undefined : spotlight }}
-        aria-hidden
-      />
-
-      <div className="relative flex flex-1 flex-col p-6 sm:p-7">
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2.5">
-              <span className="eyebrow tabular-nums">{String(index + 1).padStart(2, '0')}</span>
-              <span className="h-1 w-1 rounded-full bg-[color:var(--text-tertiary)]" aria-hidden />
-              <span className="font-mono text-[10px] uppercase tracking-wider text-tertiary">
-                {project.status}
-              </span>
-            </div>
-            <h3 className="mt-3 text-2xl font-medium tracking-tight text-primary transition-colors duration-300 group-hover:text-accent">
-              {project.name}
-            </h3>
-            <p className="mt-1 font-mono text-[11px] text-tertiary">{project.category}</p>
+    <article className="lift group h-full" onPointerMove={trackPointer} data-vt-scope>
+      <div className={cx('flex h-full flex-col overflow-hidden rounded-[inherit]', lead && 'lg:grid lg:grid-cols-[1.08fr_1fr]')}>
+        {/* Visual: a real screenshot, or a real measurement. Cards with neither show none. */}
+        {image && !lead && (
+          <div className="media-zoom border-b border-hairline">
+            <ProjectImage media={image} sizes="(min-width: 1024px) 34rem, 100vw" />
           </div>
-          <ArrowUpRight
-            size={18}
-            className="mt-1 shrink-0 text-tertiary transition-all duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent"
-            aria-hidden
-          />
-        </div>
-
-        <p className="mt-4 text-sm leading-relaxed text-secondary">{project.tagline}</p>
-
-        {/* Metric strip */}
-        <dl className="mt-6 grid grid-cols-3 gap-px overflow-hidden rounded-lg border border-hairline bg-[color:var(--hairline)]">
-          {topMetrics.map((m) => (
-            <div key={m.label} className="bg-[color:var(--surface)] px-3 py-3">
-              <dt className="font-mono text-[9.5px] uppercase leading-tight tracking-wider text-tertiary">
-                {m.label}
-              </dt>
-              <dd className="mt-1.5 font-mono text-sm font-medium text-accent">
-                <CountUp value={m.value} />
-              </dd>
+        )}
+        {image && lead && (
+          <div className="flex flex-col justify-center border-hairline max-lg:border-b lg:order-2 lg:border-l lg:p-9">
+            <div className="media-zoom border-hairline lg:rounded-xl lg:border">
+              <ProjectImage media={image} sizes="(min-width: 1024px) 30rem, 100vw" />
             </div>
-          ))}
-        </dl>
+            <p className="mt-5 hidden text-small text-tertiary lg:block">{image.caption}</p>
+          </div>
+        )}
+        {lead && !image && comparisons && (
+          <div className="hidden flex-col justify-center border-l border-hairline p-9 lg:order-2 lg:flex">
+            <p className="mb-6 text-h4 font-medium text-primary">{comparisons[0].title}, before and after</p>
+            <Comparison data={comparisons[0]} />
+            <p className="mt-6 text-meta text-tertiary">{comparisons[0].source}</p>
+          </div>
+        )}
 
-        <div className="mt-5 flex flex-wrap gap-1.5">
-          {project.stack.slice(0, 6).map((s) => (
-            <Tag key={s}>{s}</Tag>
-          ))}
-          {project.stack.length > 6 && <Tag>+{project.stack.length - 6}</Tag>}
-        </div>
+        <div className={cx('flex flex-1 flex-col p-6 sm:p-7', lead && 'lg:p-9')}>
+          <div className="flex items-center justify-between gap-4">
+            <StatusBadge status={project.status} />
+            <span className="font-mono text-meta tabular-nums text-tertiary">{pad2(index + 1)}</span>
+          </div>
 
-        <div className="mt-auto flex items-center gap-4 pt-6">
-          <Link
-            to={`/projects/${project.slug}`}
-            className="font-mono text-xs text-primary underline decoration-[color:var(--hairline-strong)] underline-offset-4 transition-colors hover:text-accent hover:decoration-[color:var(--accent)]"
+          <h3
+            data-vt-title
+            className={cx(
+              'mt-5 w-fit font-medium tracking-tight text-primary transition-colors duration-300 group-hover:text-accent',
+              lead ? 'text-[clamp(1.625rem,1.3rem+1.2vw,2.25rem)] leading-tight' : 'text-h3',
+            )}
           >
-            Read case study
-          </Link>
-          <span className="h-3 w-px bg-[color:var(--hairline-strong)]" aria-hidden />
-          <a
-            href={project.repo}
-            target="_blank"
-            rel="noreferrer noopener"
-            className="flex items-center gap-1.5 font-mono text-xs text-tertiary transition-colors hover:text-accent"
-            aria-label={`${project.name} source on GitHub`}
-          >
-            <GithubIcon size={13} />
-            Source
-          </a>
-          {project.liveUrl && (
-            <a
-              href={project.liveUrl}
-              target="_blank"
-              rel="noreferrer noopener"
-              className="flex items-center gap-1.5 font-mono text-xs text-tertiary transition-colors hover:text-accent"
-              aria-label={`${project.name} live app`}
+            {project.name}
+          </h3>
+          <p className="mt-1.5 font-mono text-meta text-tertiary">{project.category}</p>
+          <p className="mt-4 text-body text-secondary">{project.tagline}</p>
+
+          <div className="mt-7">
+            <SignalPath stages={project.flow} label={`${project.name} pipeline`} />
+          </div>
+
+          <dl className="mt-7 grid grid-cols-3 gap-4 border-t border-hairline pt-5">
+            {project.metrics.slice(0, 3).map((metric) => (
+              <div key={metric.label} className="flex flex-col-reverse justify-end">
+                <dt className="mt-1 text-meta text-tertiary">{metric.label}</dt>
+                <dd className="font-mono text-[clamp(1rem,0.9rem+0.4vw,1.25rem)] leading-snug font-medium text-primary">
+                  <CountUp value={metric.value} />
+                </dd>
+              </div>
+            ))}
+          </dl>
+
+          <p className="mt-6 text-meta text-tertiary">
+            <span className="sr-only">Built with </span>
+            {project.stack.slice(0, STACK_SHOWN).join(' · ')}
+            {more > 0 && ` · +${more} more`}
+          </p>
+
+          <div className="mt-auto flex flex-wrap items-center gap-x-6 gap-y-1 pt-5">
+            <TransitionLink
+              to={`/projects/${project.slug}`}
+              className="inline-flex min-h-11 items-center gap-2 text-small font-medium text-accent after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-3 focus-visible:after:outline-accent"
             >
-              <ExternalLink size={13} aria-hidden />
-              Live
+              Read case study
+              <span className="sr-only">: {project.name}</span>
+              <ArrowRight size={16} className="transition-transform duration-300 group-hover:translate-x-1" aria-hidden />
+            </TransitionLink>
+            <a href={project.repo} target="_blank" rel="noreferrer noopener" className={secondaryAction}>
+              <GithubIcon size={16} />
+              Source
+              <span className="sr-only"> of {project.name} on GitHub</span>
+              <ArrowOut size={13} />
             </a>
-          )}
+            {project.liveUrl && (
+              <a href={project.liveUrl} target="_blank" rel="noreferrer noopener" className={secondaryAction}>
+                <ExternalLink size={15} aria-hidden />
+                Live demo
+                <span className="sr-only"> of {project.name}</span>
+                <ArrowOut size={13} />
+              </a>
+            )}
+          </div>
         </div>
       </div>
-    </motion.article>
+    </article>
   );
 }

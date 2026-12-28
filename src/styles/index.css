@@ -1,70 +1,129 @@
 @import 'tailwindcss';
 
 /* ============================================================
-   DESIGN TOKENS
-   Dark-first. A near-black charcoal ground, a single cyan-leaning
-   accent for structure, and a warm amber for emphasis only.
+   FONTS
+   Self-hosted subsets (SIL OFL, licences beside the files), so
+   first paint waits on no third party. JetBrains Mono keeps its
+   box-drawing glyphs: the architecture diagrams depend on them
+   sharing one advance width.
    ============================================================ */
-@theme {
-  --font-sans: 'Inter Tight', 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
-  --font-display: 'Instrument Serif', 'Inter Tight', ui-serif, Georgia, serif;
-
-  /* Ground */
-  --color-ink-950: #07080a;
-  --color-ink-900: #0b0d11;
-  --color-ink-850: #101319;
-  --color-ink-800: #161a22;
-  --color-ink-700: #1f242f;
-  --color-ink-600: #2b313d;
-  --color-ink-500: #3d4553;
-
-  /* Accent: restrained, used for structure and state */
-  --color-accent-400: #5eead4;
-  --color-accent-500: #2dd4bf;
-  --color-accent-600: #14b8a6;
-
-  /* Emphasis: used sparingly */
-  --color-ember-400: #fbbf24;
-  --color-ember-500: #f59e0b;
-
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-in-out-quint: cubic-bezier(0.83, 0, 0.17, 1);
+@font-face {
+  font-family: 'Inter Tight';
+  src: url('../assets/fonts/inter-tight-var.woff2') format('woff2');
+  font-weight: 400 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('../assets/fonts/jetbrains-mono-var.woff2') format('woff2');
+  font-weight: 400 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Instrument Serif';
+  src: url('../assets/fonts/instrument-serif-italic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+/* Arial, resized to Inter Tight's metrics, so the swap does not move text. */
+@font-face {
+  font-family: 'Inter Tight Fallback';
+  src: local('Arial'), local('Liberation Sans');
+  size-adjust: 97%;
+  ascent-override: 99.9%;
+  descent-override: 24.9%;
+  line-gap-override: 0%;
 }
 
 /* ============================================================
-   THEME SURFACES
+   DESIGN TOKENS
    ============================================================ */
+@theme {
+  --font-sans: 'Inter Tight', 'Inter Tight Fallback', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --font-display: 'Instrument Serif', ui-serif, Georgia, serif;
+
+  /* Type scale. Every piece of text uses one of these steps.
+     label 12 · meta 13 · small 15 · body 16-17 · prose 17-18 · lead 17-19 */
+  --text-label: 0.75rem;
+  --text-label--line-height: 1.4;
+  --text-meta: 0.8125rem;
+  --text-meta--line-height: 1.55;
+  --text-small: 0.9375rem;
+  --text-small--line-height: 1.6;
+  --text-body: clamp(1rem, 0.97rem + 0.13vw, 1.0625rem);
+  --text-body--line-height: 1.65;
+  --text-prose: clamp(1.0625rem, 1.03rem + 0.14vw, 1.125rem);
+  --text-prose--line-height: 1.72;
+  --text-lead: clamp(1.0625rem, 1rem + 0.26vw, 1.1875rem);
+  --text-lead--line-height: 1.6;
+  --text-h4: clamp(1.125rem, 1.09rem + 0.15vw, 1.1875rem);
+  --text-h4--line-height: 1.35;
+  --text-h3: clamp(1.375rem, 1.27rem + 0.45vw, 1.6875rem);
+  --text-h3--line-height: 1.2;
+  --text-h2: clamp(2.125rem, 1.6rem + 2.3vw, 3.5rem);
+  --text-h2--line-height: 1.04;
+  --text-hero: clamp(2.5rem, 6.6vw, 5.5rem);
+  --text-hero--line-height: 1;
+
+  /* Reading measures: about 70 characters at the matching text size. */
+  --container-measure: 38rem;
+  --container-measure-wide: 40rem;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@theme inline {
+  --color-surface: var(--surface);
+  --color-raised: var(--surface-raised);
+  --color-hairline: var(--hairline);
+  --color-hairline-strong: var(--hairline-strong);
+  --color-primary: var(--text-primary);
+  --color-secondary: var(--text-secondary);
+  --color-tertiary: var(--text-tertiary);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-ember: var(--ember);
+}
+
+/* Text colours clear 4.5:1 on both the ground and raised surfaces. */
 :root {
   color-scheme: dark;
   --surface: #07080a;
   --surface-raised: #0e1116;
-  --surface-overlay: rgba(16, 19, 25, 0.72);
-  --hairline: rgba(255, 255, 255, 0.07);
-  --hairline-strong: rgba(255, 255, 255, 0.14);
+  --surface-overlay: rgba(9, 11, 14, 0.78);
+  --hairline: rgba(255, 255, 255, 0.08);
+  --hairline-strong: rgba(255, 255, 255, 0.17);
   --text-primary: #f2f4f7;
-  --text-secondary: #a8b0bd;
-  --text-tertiary: #6b7484;
+  --text-secondary: #b6bdc9;
+  --text-tertiary: #8d96a5;
   --accent: #2dd4bf;
   --accent-soft: rgba(45, 212, 191, 0.1);
+  --ember: #fbbf24;
   --grid-line: rgba(255, 255, 255, 0.028);
-  --glow: rgba(45, 212, 191, 0.14);
+  --glow: rgba(45, 212, 191, 0.12);
+  --ambient: rgba(45, 212, 191, 0.075);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 18px 40px -16px rgba(0, 0, 0, 0.7);
 }
 
 [data-theme='light'] {
   color-scheme: light;
   --surface: #fbfbfa;
   --surface-raised: #ffffff;
-  --surface-overlay: rgba(255, 255, 255, 0.78);
-  --hairline: rgba(10, 12, 16, 0.09);
-  --hairline-strong: rgba(10, 12, 16, 0.18);
+  --surface-overlay: rgba(251, 251, 250, 0.84);
+  --hairline: rgba(10, 12, 16, 0.1);
+  --hairline-strong: rgba(10, 12, 16, 0.2);
   --text-primary: #0d1017;
-  --text-secondary: #4a5260;
-  --text-tertiary: #767f8d;
-  --accent: #0d9488;
-  --accent-soft: rgba(13, 148, 136, 0.08);
+  --text-secondary: #414957;
+  --text-tertiary: #5c6573;
+  --accent: #0f766e;
+  --accent-soft: rgba(15, 118, 110, 0.08);
+  --ember: #a16207;
   --grid-line: rgba(10, 12, 16, 0.035);
-  --glow: rgba(13, 148, 136, 0.1);
+  --glow: rgba(15, 118, 110, 0.09);
+  --ambient: rgba(15, 118, 110, 0.075);
+  --shadow: 0 1px 2px rgba(10, 12, 16, 0.05), 0 18px 40px -18px rgba(10, 12, 16, 0.22);
 }
 
 /* ============================================================
@@ -84,10 +143,11 @@
     background-color: var(--surface);
     color: var(--text-primary);
     font-family: var(--font-sans);
-    font-feature-settings: 'cv02', 'cv03', 'cv04', 'ss01';
+    font-size: var(--text-body);
+    line-height: 1.65;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   ::selection {
@@ -98,47 +158,42 @@
   :focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 3px;
-    border-radius: 2px;
+    border-radius: 4px;
+  }
+
+  /* Focus lands here after a route change so screen readers start at the new page. */
+  main:focus {
+    outline: none;
   }
 
   h1, h2, h3, h4 {
     text-wrap: balance;
   }
 
-  p {
+  p, li, dd {
     text-wrap: pretty;
+    overflow-wrap: break-word;
   }
 
-  /* Respect the user's motion preference everywhere. */
-  @media (prefers-reduced-motion: reduce) {
-    html {
-      scroll-behavior: auto;
-    }
-    *,
-    *::before,
-    *::after {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
-      scroll-behavior: auto !important;
-    }
+  button {
+    cursor: pointer;
   }
 }
 
 /* ============================================================
-   COMPONENT UTILITIES
+   COMPONENTS
    ============================================================ */
-@layer utilities {
-  .text-primary { color: var(--text-primary); }
-  .text-secondary { color: var(--text-secondary); }
-  .text-tertiary { color: var(--text-tertiary); }
-  .text-accent { color: var(--accent); }
-  .bg-surface { background-color: var(--surface); }
-  .bg-raised { background-color: var(--surface-raised); }
-  .border-hairline { border-color: var(--hairline); }
-  .border-hairline-strong { border-color: var(--hairline-strong); }
+@layer components {
+  .container-page {
+    width: 100%;
+    max-width: 72rem;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+  @media (min-width: 640px) {
+    .container-page { padding-inline: 2rem; }
+  }
 
-  /* Technical grid texture */
   .grid-texture {
     background-image:
       linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
@@ -146,79 +201,271 @@
     background-size: 64px 64px;
   }
 
-  .grid-texture-fine {
-    background-image:
-      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-    background-size: 16px 16px;
-  }
-
-  /* Glass surface, used only where there is content behind it */
-  .glass {
-    background: var(--surface-overlay);
-    backdrop-filter: blur(16px) saturate(140%);
-    -webkit-backdrop-filter: blur(16px) saturate(140%);
-  }
-
-  /* Monospace eyebrow label */
   .eyebrow {
     font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    letter-spacing: 0.16em;
+    font-size: var(--text-label);
+    letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--text-tertiary);
   }
 
-  /* Editorial display type */
   .display {
-    font-family: var(--font-sans);
     font-weight: 500;
-    letter-spacing: -0.035em;
-    line-height: 0.95;
+    letter-spacing: -0.034em;
   }
 
   .serif-accent {
     font-family: var(--font-display);
     font-weight: 400;
     font-style: italic;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.015em;
   }
 
-  /* Hairline rule used between editorial blocks */
-  .rule {
-    height: 1px;
-    background: linear-gradient(to right, var(--hairline-strong), transparent);
+  /* Inline code in case-study prose */
+  .code-inline {
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+    padding: 0.12em 0.36em;
+    border-radius: 5px;
+    border: 1px solid var(--hairline);
+    background: var(--surface-raised);
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
   }
 
-  .shadow-depth {
-    box-shadow:
-      0 1px 2px rgba(0, 0, 0, 0.16),
-      0 8px 24px -8px rgba(0, 0, 0, 0.4),
-      0 24px 48px -24px rgba(0, 0, 0, 0.5);
+  /* Text link: the accent rule draws over a quiet one. */
+  .link {
+    color: var(--text-primary);
+    background-image:
+      linear-gradient(var(--accent), var(--accent)),
+      linear-gradient(var(--hairline-strong), var(--hairline-strong));
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    background-size: 0 1px, 100% 1px;
+    padding-bottom: 2px;
+    transition: background-size 0.45s var(--ease-out-expo), color 0.2s ease;
+  }
+  .link:hover,
+  .link:focus-visible {
+    color: var(--accent);
+    background-size: 100% 1px, 100% 1px;
+  }
+  .link:active { opacity: 0.75; }
+
+  /* Interactive surface. The shadow and the cursor-tracked edge live on
+     pseudo-elements so hover only ever changes opacity and transform. */
+  .lift {
+    position: relative;
+    border-radius: 1rem;
+    border: 1px solid var(--hairline);
+    background: var(--surface-raised);
+    transition: transform 0.55s var(--ease-out-expo), border-color 0.3s ease;
+  }
+  .lift::before,
+  .lift::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+  }
+  .lift::before {
+    z-index: 2;
+    padding: 1px;
+    background: radial-gradient(22rem circle at var(--mx, 50%) var(--my, 0%), var(--accent), transparent 70%);
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  }
+  .lift::after {
+    z-index: -1;
+    box-shadow: var(--shadow);
+  }
+  .lift:focus-within { border-color: var(--hairline-strong); }
+  @media (hover: hover) and (pointer: fine) {
+    .lift:hover { transform: translateY(-4px); border-color: var(--hairline-strong); }
+    .lift:hover::before,
+    .lift:hover::after { opacity: 1; }
+  }
+  .lift:active { transform: translateY(-1px) scale(0.997); }
+
+  .media-zoom { overflow: hidden; }
+  .media-zoom img { transition: transform 0.9s var(--ease-out-expo); }
+  @media (hover: hover) and (pointer: fine) {
+    .group:hover .media-zoom img,
+    .media-zoom:hover img { transform: scale(1.035); }
+  }
+  [data-theme='dark'] .media-zoom img { filter: brightness(0.9); }
+
+  /* Outbound arrow: leaves top right, returns bottom left. */
+  .arrow-out {
+    position: relative;
+    display: inline-flex;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .arrow-out > svg { transition: transform 0.45s var(--ease-out-expo); }
+  .arrow-out > svg + svg { position: absolute; inset: 0; transform: translate(-110%, 110%); }
+  :is(a, button):is(:hover, :focus-visible) .arrow-out > svg { transform: translate(110%, -110%); }
+  :is(a, button):is(:hover, :focus-visible) .arrow-out > svg + svg { transform: none; }
+
+  /* ---------- Signal path: a project's real pipeline stages ---------- */
+  .signal-path {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    line-height: 1.45;
+    color: var(--text-secondary);
+  }
+  .signal-path li:not(:last-child)::after {
+    content: '→';
+    margin-left: 0.5rem;
+    color: var(--accent);
+  }
+  @media (min-width: 640px) {
+    .signal-path {
+      position: relative;
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      gap: 0.75rem;
+      padding-top: 1.125rem;
+    }
+    .signal-path li { position: relative; }
+    .signal-path li:not(:last-child)::after { content: none; }
+    .signal-path li::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: -1.125rem;
+      width: 7px;
+      height: 7px;
+      border-radius: 99px;
+      border: 1px solid var(--accent);
+      background: var(--surface-raised);
+      z-index: 1;
+      transition: background-color 0.4s ease;
+      transition-delay: calc(var(--i) * 110ms);
+    }
+    .signal-path[data-lit='true'] li::before { background: var(--accent); }
+    .signal-path li:not(:last-child) > i {
+      position: absolute;
+      left: 7px;
+      right: -0.75rem;
+      top: calc(-1.125rem + 3px);
+      height: 1px;
+      background: var(--hairline-strong);
+      overflow: hidden;
+    }
+    .signal-path li > i::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--accent);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.4s ease;
+      transition-delay: calc(var(--i) * 110ms + 60ms);
+    }
+    .signal-path[data-lit='true'] li > i::after { transform: scaleX(1); }
+  }
+  .signal-path li > i { display: block; }
+
+  /* ---------- Architecture diagram ---------- */
+  .diagram {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.55;
+    white-space: pre;
+    overflow-x: auto;
+    color: var(--text-secondary);
+    scrollbar-width: thin;
+    scrollbar-color: var(--hairline-strong) transparent;
+    font-variant-ligatures: none;
+  }
+  .diagram .wire { color: color-mix(in srgb, var(--accent) 88%, transparent); }
+  @media (min-width: 1024px) {
+    .diagram { font-size: 0.8125rem; }
   }
 
-  [data-theme='light'] .shadow-depth {
-    box-shadow:
-      0 1px 2px rgba(10, 12, 16, 0.05),
-      0 8px 24px -12px rgba(10, 12, 16, 0.1),
-      0 24px 48px -24px rgba(10, 12, 16, 0.12);
+  /* ---------- Code excerpts ---------- */
+  .code {
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    line-height: 1.7;
+    white-space: pre;
+    overflow-x: auto;
+    color: var(--text-secondary);
+    tab-size: 4;
+    scrollbar-width: thin;
+    scrollbar-color: var(--hairline-strong) transparent;
+    font-variant-ligatures: none;
   }
-
-  .no-scrollbar::-webkit-scrollbar { display: none; }
-  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  .code .k { color: var(--accent); }
+  .code .s { color: var(--ember); }
+  .code .n { color: var(--ember); }
+  .code .f { color: var(--text-primary); }
+  .code .c { color: var(--text-tertiary); font-style: italic; }
 }
 
-/* Diagram blocks: monospace ASCII architecture */
-.diagram {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  line-height: 1.6;
-  white-space: pre;
-  overflow-x: auto;
-  color: var(--text-secondary);
-  tab-size: 2;
+/* ============================================================
+   MOTION
+   Looping effects are transform/opacity only. Everything below
+   is switched off by the reduced-motion block at the end.
+   ============================================================ */
+@keyframes nav-in { from { transform: translateY(-100%); } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes signal-drop {
+  0% { transform: translateY(-100%); opacity: 0; }
+  25%, 70% { opacity: 1; }
+  100% { transform: translateY(400%); opacity: 0; }
+}
+@keyframes node-pulse {
+  0% { transform: scale(1); opacity: 0.55; }
+  70%, 100% { transform: scale(2.4); opacity: 0; }
+}
+.animate-nav-in { animation: nav-in 0.7s var(--ease-out-expo) both; }
+.animate-signal-drop { animation: signal-drop 2.6s cubic-bezier(0.5, 0, 0.3, 1) infinite; }
+.animate-node-pulse { animation: node-pulse 2.8s ease-out infinite; }
+
+/* Route changes: the header holds still, the page crossfades, and a project's
+   title travels from its card to the case-study heading. */
+.vt-title { width: fit-content; }
+/* Named only while a route change runs. A permanent name would cut the header's
+   backdrop blur off from the page behind it. */
+html[data-vt='route'] .vt-nav { view-transition-name: site-nav; }
+html[data-vt='route'] .vt-title { view-transition-name: case-title; }
+::view-transition-old(root) { animation: 0.2s ease both vt-out; }
+::view-transition-new(root) { animation: 0.45s var(--ease-out-expo) 0.06s both vt-in; }
+::view-transition-group(case-title) {
+  animation-duration: 0.5s;
+  animation-timing-function: var(--ease-out-expo);
+}
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(10px); } }
+html[data-vt='theme']::view-transition-old(root) { animation: none; }
+html[data-vt='theme']::view-transition-new(root) { animation: 0.35s ease both fade-in; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+  .lift:hover, .lift:active,
+  .group:hover .media-zoom img, .media-zoom:hover img { transform: none; }
+  .animate-signal-drop, .animate-node-pulse { display: none; }
 }
 
-@media (max-width: 640px) {
-  .diagram { font-size: 0.625rem; line-height: 1.5; }
+/* Printed or saved as PDF: nothing waits for a scroll that will not happen. */
+@media print {
+  header.vt-nav, .fixed { display: none; }
+  main [style*='opacity: 0'] { opacity: 1 !important; transform: none !important; }
+  main [style*='translate'] { transform: none !important; }
 }

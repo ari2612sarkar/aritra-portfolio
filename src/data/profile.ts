@@ -19,7 +19,6 @@ export const profile = {
   location: 'Kharagpur, India',
   email: 'ari2612sarkar@gmail.com',
   github: 'https://github.com/ari2612sarkar',
-  githubHandle: 'ari2612sarkar',
   linkedin: 'https://www.linkedin.com/in/aritra-sarkar-47a363296',
   resumePath: 'resume.pdf',
   siteUrl: 'https://aritra-sarkar-portfolio.onrender.com',

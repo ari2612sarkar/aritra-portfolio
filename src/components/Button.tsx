@@ -1,58 +1,45 @@
 import type { ReactNode } from 'react';
 import { cx } from '@/lib/utils';
 
-type Variant = 'primary' | 'secondary' | 'ghost';
+type Variant = 'primary' | 'secondary';
 
 const base =
-  'group relative inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] disabled:opacity-50';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-small font-medium whitespace-nowrap transition-[transform,background-color,border-color,color,filter] duration-300 ease-out-expo hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.97] active:duration-100';
 
 const variants: Record<Variant, string> = {
-  primary:
-    'bg-[color:var(--accent)] text-[color:var(--surface)] hover:brightness-110 hover:-translate-y-0.5 active:translate-y-0',
+  primary: 'bg-accent text-surface hover:brightness-110 active:brightness-95',
   secondary:
-    'border border-hairline-strong text-primary hover:border-[color:var(--accent)] hover:text-accent hover:-translate-y-0.5 active:translate-y-0',
-  ghost: 'text-secondary hover:text-primary',
+    'border border-hairline-strong text-primary hover:border-accent hover:text-accent active:bg-accent-soft',
 };
 
-/** Button styling for elements this file does not render, such as router links. */
-export function buttonClass(variant: Variant = 'primary') {
-  return cx(base, variants[variant]);
+/** Button styling, also used directly on router links. */
+export function buttonClass(variant: Variant = 'primary', className?: string) {
+  return cx(base, variants[variant], className);
 }
-
-type CommonProps = { variant?: Variant; className?: string; children: ReactNode };
 
 export function ButtonLink({
   href,
   external,
-  variant = 'primary',
+  download,
+  variant,
   className,
   children,
-  download,
-  ariaLabel,
-}: CommonProps & { href: string; external?: boolean; download?: boolean; ariaLabel?: string }) {
+}: {
+  href: string;
+  external?: boolean;
+  download?: boolean;
+  variant?: Variant;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
     <a
       href={href}
-      aria-label={ariaLabel}
       {...(download ? { download: '' } : {})}
       {...(external ? { target: '_blank', rel: 'noreferrer noopener' } : {})}
-      className={cx(base, variants[variant], className)}
+      className={buttonClass(variant, className)}
     >
       {children}
     </a>
-  );
-}
-
-export function Button({
-  onClick,
-  variant = 'primary',
-  className,
-  children,
-  ariaLabel,
-}: CommonProps & { onClick?: () => void; ariaLabel?: string }) {
-  return (
-    <button type="button" onClick={onClick} aria-label={ariaLabel} className={cx(base, variants[variant], className)}>
-      {children}
-    </button>
   );
 }

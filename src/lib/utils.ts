@@ -9,10 +9,13 @@ export function asset(path: string): string {
   return `${base}${path.replace(/^\//, '')}`;
 }
 
-/** Smooth-scroll to a section id, honouring reduced motion. */
-export function scrollToSection(id: string) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+/** Two-digit index used for section and list numbering. */
+export const pad2 = (n: number) => String(n).padStart(2, '0');
+
+/** Record the pointer position for the `.lift` edge highlight. */
+export function trackPointer(e: React.PointerEvent<HTMLElement>) {
+  if (e.pointerType !== 'mouse') return;
+  const r = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`);
+  e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`);
 }

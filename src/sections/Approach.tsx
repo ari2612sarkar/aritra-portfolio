@@ -1,7 +1,6 @@
-import { motion } from 'framer-motion';
+import { Reveal } from '@/components/Reveal';
 import { Section } from '@/components/Section';
 import { approach } from '@/data/expertise';
-import { staggerContainer, staggerItem, viewportOnce } from '@/lib/motion';
 
 export function Approach() {
   return (
@@ -11,32 +10,23 @@ export function Approach() {
       title="Engineering Approach"
       lead="Four positions I keep returning to, each one taken from something that broke."
     >
-      <motion.div
-        variants={staggerContainer(0.1)}
-        initial="hidden"
-        whileInView="visible"
-        viewport={viewportOnce}
-        className="space-y-px overflow-hidden rounded-2xl border border-hairline bg-[color:var(--hairline)]"
-      >
-        {approach.map((a, i) => (
-          <motion.article
+      <div className="border-b border-hairline-strong">
+        {approach.map((a) => (
+          <Reveal
+            as="article"
             key={a.id}
-            variants={staggerItem}
-            className="group grid gap-5 bg-[color:var(--surface)] p-7 transition-colors duration-500 hover:bg-[color:var(--surface-raised)] sm:grid-cols-[auto_1fr] sm:gap-8 sm:p-9"
+            className="grid gap-x-10 gap-y-3 border-t border-hairline-strong py-9 sm:py-12 lg:grid-cols-[11.5rem_minmax(0,1fr)]"
           >
-            <div className="flex items-baseline gap-4 sm:w-44 sm:flex-col sm:items-start sm:gap-2">
-              <span className="eyebrow tabular-nums">{String(i + 1).padStart(2, '0')}</span>
-              <h3 className="text-sm font-medium text-primary">{a.title}</h3>
-            </div>
+            <h3 className="text-body font-medium text-accent lg:pt-2">{a.title}</h3>
             <div>
-              <p className="serif-accent text-xl leading-snug text-primary sm:text-2xl">
+              <p className="serif-accent text-[clamp(1.625rem,1.3rem+1.4vw,2.375rem)] leading-tight text-primary">
                 {a.principle}
               </p>
-              <p className="mt-4 max-w-2xl text-sm leading-relaxed text-secondary">{a.body}</p>
+              <p className="mt-4 max-w-measure-wide text-body text-secondary">{a.body}</p>
             </div>
-          </motion.article>
+          </Reveal>
         ))}
-      </motion.div>
+      </div>
     </Section>
   );
 }
