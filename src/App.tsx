@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { domAnimation, LazyMotion, MotionConfig } from 'framer-motion';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { AmbientLight } from '@/components/AmbientLight';
@@ -8,10 +8,7 @@ import { Nav } from '@/components/Nav';
 import { useRouteScroll } from '@/hooks/useRouteScroll';
 import { useScrollSpy } from '@/hooks/useScrollSpy';
 import { HomePage } from '@/pages/HomePage';
-import { loadNotFoundPage, loadProjectPage } from '@/pages/lazy';
-
-const ProjectPage = lazy(loadProjectPage);
-const NotFoundPage = lazy(loadNotFoundPage);
+import { NotFoundPage, ProjectPage } from '@/pages/lazy';
 
 /** Every home section in page order. Nav marks the ones it lists; the light follows them all. */
 const HOME_SECTIONS = [
@@ -43,7 +40,7 @@ export default function App() {
 
   // Fetched once the page has settled, so opening a case study never waits for its code.
   useEffect(() => {
-    const timer = window.setTimeout(() => void loadProjectPage().catch(() => undefined), 2500);
+    const timer = window.setTimeout(() => void ProjectPage.load().catch(() => undefined), 2500);
     return () => window.clearTimeout(timer);
   }, []);
 
