@@ -34,8 +34,8 @@ export function Footer() {
       </div>
       <div className="container-page pb-10">
         <p className="max-w-lg text-meta text-tertiary">
-          Built with React, Vite, TypeScript, Tailwind CSS and Motion. Project metrics were read from the
-          repositories they describe.
+          Built with React, TypeScript, Vite, Tailwind CSS, GSAP, Motion, Lenis and WebGL. Project metrics
+          were read from the repositories they describe.
         </p>
       </div>
     </footer>

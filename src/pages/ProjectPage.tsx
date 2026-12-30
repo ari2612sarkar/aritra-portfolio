@@ -9,7 +9,7 @@ import { CodeExcerpt } from '@/components/CodeExcerpt';
 import { Comparison } from '@/components/Comparison';
 import { CountUp } from '@/components/CountUp';
 import { Edge } from '@/components/Edge';
-import { Illustration } from '@/components/ProjectCard';
+import { Instrument } from '@/components/Instrument';
 import { ProjectImage } from '@/components/ProjectImage';
 import { Reveal } from '@/components/Reveal';
 import { RichText } from '@/components/RichText';
@@ -93,10 +93,11 @@ function chaptersFor(project: Project): Chapter[] {
       body: (
         <figure>
           <figcaption className="mb-6 max-w-measure text-prose text-secondary">{project.architecture.caption}</figcaption>
-          <div className="overflow-hidden rounded-2xl border border-hairline bg-raised" data-scene-host>
-            {project.visual && (
-              <Illustration visual={project.visual} scene="h-[clamp(14rem,32vw,24rem)]" className="border-b" />
-            )}
+          <div className="overflow-hidden rounded-2xl border border-hairline bg-raised" data-host>
+            <div className="plate border-b border-hairline">
+              <Instrument name={project.visual.instrument} className="h-[clamp(24rem,38vw,28rem)]" />
+            </div>
+            <p className="border-b border-hairline p-5 text-small text-secondary sm:px-7">{project.visual.caption}</p>
             <div className="border-b border-hairline p-5 sm:px-7 sm:py-6">
               <SignalPath stages={project.flow} label="Pipeline stages" />
             </div>

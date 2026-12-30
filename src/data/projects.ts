@@ -9,7 +9,7 @@
  *
  * No project in this file claims users, customers, revenue or production traffic.
  */
-import type { SceneName } from '@/three/scenes';
+import type { InstrumentName } from '@/instruments/names';
 
 export type CaseStudyMetric = {
   label: string;
@@ -44,8 +44,8 @@ export type Project = {
   tagline: string;
   category: string;
   period: string;
-  /** A 3D illustration of how the project works, for the projects that lead the page. */
-  visual?: { scene: SceneName; layout: 'banner' | 'split' | 'stack' | 'panorama'; caption: string };
+  /** An animated diagram of how the project works, and how the project is laid out around it. */
+  visual: { instrument: InstrumentName; layout: 'marquee' | 'left' | 'right' | 'map' | 'layers' | 'grid'; caption: string };
   repo: string;
   liveUrl?: string;
   liveLabel?: string;
@@ -104,8 +104,8 @@ export const projects: Project[] = [
       'Tailwind',
     ],
     visual: {
-      scene: 'tenderlens',
-      layout: 'banner',
+      instrument: 'tenderlens',
+      layout: 'marquee',
       caption:
         'Two agents quote exact lines from the tender. Code checks every quote against its page before a rule reads it.',
     },
@@ -246,8 +246,8 @@ export const projects: Project[] = [
       'Streamlit',
     ],
     visual: {
-      scene: 'ragent',
-      layout: 'split',
+      instrument: 'ragent',
+      layout: 'left',
       caption:
         'A query pulls its nearest passages and a reranker puts them in order. When nothing is close, the system declines to answer.',
     },
@@ -400,8 +400,8 @@ export const projects: Project[] = [
       'Docker',
     ],
     visual: {
-      scene: 'productiq',
-      layout: 'stack',
+      instrument: 'productiq',
+      layout: 'right',
       caption:
         'One anomaly, three specialists. The SQL agent’s query has to clear a validator before it reaches the database.',
     },
@@ -518,8 +518,8 @@ try:
     status: 'Research build',
     stack: ['Python 3.11', 'PyTorch', 'CUDA', 'AMP fp16', 'pytest', 'GGUF'],
     visual: {
-      scene: 'forgegpt',
-      layout: 'stack',
+      instrument: 'forgegpt',
+      layout: 'left',
       caption:
         'Causal attention, row by row. Each token sees only itself and what came before, then climbs eight transformer blocks.',
     },
@@ -647,8 +647,8 @@ for x, y in micro_batches:
       'gunicorn',
     ],
     visual: {
-      scene: 'routing',
-      layout: 'panorama',
+      instrument: 'routing',
+      layout: 'map',
       caption:
         'Weather moves over three candidate routes, and the least exposed one leads.',
     },
@@ -766,8 +766,8 @@ def rank_routes(candidates: Sequence[RankingInput]) -> RankingResult:
     status: 'Research build',
     stack: ['Python 3.10+', 'FastAPI', 'SSE', 'Ollama', 'SQLite', 'nvidia-ml-py', 'Vanilla JS'],
     visual: {
-      scene: 'inference',
-      layout: 'split',
+      instrument: 'inference',
+      layout: 'right',
       caption:
         'The shortest jobs run first. When memory runs high the breaker closes and the queue waits.',
     },
@@ -898,6 +898,12 @@ def rank_routes(candidates: Sequence[RankingInput]) -> RankingResult:
       'pytest',
       'Playwright',
     ],
+    visual: {
+      instrument: 'paypulse',
+      layout: 'layers',
+      caption:
+        'A payment that fails once and then succeeds is a failure to the bank and a success to the customer, so the two are counted apart.',
+    },
     flow: ['Generate', 'Validate', 'SQL views', 'API', 'Dashboard'],
     problem:
       'A payments team watching one total-volume chart cannot tell growth from a reliability problem, see which merchants have quietly stopped, or find the settlements nobody has paid. Each of those questions needs its own definition, its own denominator and its own time window.',
@@ -1052,6 +1058,12 @@ def rank_routes(candidates: Sequence[RankingInput]) -> RankingResult:
     liveLabel: 'Live app (Render)',
     status: 'Working system',
     stack: ['Python', 'TensorFlow/Keras', 'scikit-learn', 'Pandas', 'Flask', 'Gunicorn', 'Render'],
+    visual: {
+      instrument: 'f1',
+      layout: 'grid',
+      caption:
+        'Every starter is classified as podium or not from qualifying data, and the three highest scores take the steps.',
+    },
     flow: ['Ergast data', 'Features', 'Preprocess', 'Classifier', 'Flask app'],
     problem:
       'Qualifying position is the strongest single signal for a Grand Prix result, but it is far from sufficient: driver form, constructor reliability and circuit characteristics all move the outcome. The question is how much of a podium result is predictable from pre-race information alone.',

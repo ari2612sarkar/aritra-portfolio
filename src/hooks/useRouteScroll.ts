@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
+import { glide } from '@/lib/glide';
 import { routeSettled } from '@/lib/viewTransition';
 
 const STORE = 'aritra-scroll';
@@ -63,12 +64,9 @@ export function useRouteScroll() {
     const saved = positions[key];
     const target = hash ? document.getElementById(hash.slice(1)) : null;
     if (navigationType === 'POP' && saved !== undefined) {
-      window.scrollTo({ top: saved, behavior: 'instant' });
-    } else if (target) {
-      // 'auto' defers to the CSS, which is smooth unless reduced motion is on.
-      target.scrollIntoView({ block: 'start', behavior: samePage ? 'auto' : 'instant' });
+      glide(saved, true);
     } else {
-      window.scrollTo({ top: 0, behavior: samePage ? 'auto' : 'instant' });
+      glide(target ?? 0, !samePage);
     }
 
     if (!samePage && !firstLoad) document.getElementById('main')?.focus({ preventScroll: true });

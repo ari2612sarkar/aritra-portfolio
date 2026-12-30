@@ -1,4 +1,5 @@
 import { GraduationCap, MapPin } from 'lucide-react';
+import { Ignite } from '@/components/Ignite';
 import { Reveal } from '@/components/Reveal';
 import { Section } from '@/components/Section';
 import { education } from '@/data/experience';
@@ -9,9 +10,13 @@ export function About() {
     <Section
       id="about"
       index="02"
+      form="seam"
       title="About"
-      lead="I build systems where the interesting part is what happens when something goes wrong."
     >
+      <Ignite
+        text="I build systems where the interesting part is what happens when something goes wrong."
+        className="display mb-20 max-w-[19ch] text-[clamp(1.875rem,1.2rem+3vw,3.75rem)] leading-[1.08] text-balance text-primary sm:mb-28"
+      />
       <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-20">
         <div className="max-w-measure-wide space-y-6 text-prose text-secondary">
           <Reveal as="p">
@@ -44,7 +49,7 @@ export function About() {
           </Reveal>
         </div>
 
-        <Reveal className="h-fit rounded-2xl border border-hairline bg-raised p-6">
+        <Reveal by="unroll" className="h-fit border-y border-hairline-strong py-7">
           <div className="flex items-start gap-3.5">
             <GraduationCap size={20} className="mt-0.5 shrink-0 text-accent" aria-hidden />
             <div>
@@ -64,7 +69,7 @@ export function About() {
       <h3 className="mt-20 text-h3 font-medium text-primary sm:mt-24">How I work</h3>
       <ul className="mt-8 grid gap-x-14 gap-y-10 md:grid-cols-2">
         {philosophy.map((p, i) => (
-          <Reveal as="li" key={p.title} delay={(i % 2) * 0.08} className="border-t border-hairline-strong pt-5">
+          <Reveal as="li" by="unroll" key={p.title} delay={(i % 2) * 0.1} className="border-t border-hairline-strong pt-5">
             <h4 className="text-h4 font-medium text-primary">{p.title}</h4>
             <p className="mt-3 text-body text-secondary">{p.body}</p>
           </Reveal>

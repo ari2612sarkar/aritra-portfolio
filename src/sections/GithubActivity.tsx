@@ -13,6 +13,7 @@ export function GithubActivity() {
     <Section
       id="github"
       index="06"
+      form="branches"
       title="GitHub Activity"
       lead="Twelve of twenty-nine public repositories. Test counts were read from each repository’s own suite."
     >
@@ -29,6 +30,7 @@ export function GithubActivity() {
         {repoHighlights.map((r) => (
           <Reveal
             as="li"
+            by="slide"
             key={r.name}
             className="grid gap-x-10 gap-y-3 border-t border-hairline py-6 md:grid-cols-[minmax(0,1fr)_20rem] md:items-center"
           >

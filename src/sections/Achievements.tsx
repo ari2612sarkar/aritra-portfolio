@@ -12,7 +12,7 @@ export function Achievements() {
     >
       <ul className="grid gap-x-14 gap-y-10 md:grid-cols-2">
         {achievements.map((a, i) => (
-          <Reveal as="li" key={a.title} delay={(i % 2) * 0.08} className="border-t border-hairline-strong pt-5">
+          <Reveal as="li" by="unroll" key={a.title} delay={(i % 2) * 0.08} className="border-t border-hairline-strong pt-5">
             <p className="flex items-baseline justify-between gap-4 text-meta text-tertiary">
               <span className="text-accent">{a.kind}</span>
               <span className="font-mono tabular-nums">{a.year}</span>

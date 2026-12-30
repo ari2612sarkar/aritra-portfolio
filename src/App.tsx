@@ -2,6 +2,7 @@ import { Suspense, useEffect } from 'react';
 import { domAnimation, LazyMotion, MotionConfig } from 'framer-motion';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { AmbientLight } from '@/components/AmbientLight';
+import { Choreography } from '@/components/Choreography';
 import { Cursor } from '@/components/Cursor';
 import { Footer } from '@/components/Footer';
 import { Nav } from '@/components/Nav';
@@ -34,8 +35,6 @@ const routes = [
 export default function App() {
   const { pathname } = useLocation();
   const section = useScrollSpy(HOME_SECTIONS, pathname);
-  // '' covers the moment before the observer first reports.
-  const onStage = pathname === '/' && ['', 'hero', 'capabilities'].includes(section);
   useRouteScroll();
 
   // Fetched once the page has settled, so opening a case study never waits for its code.
@@ -52,7 +51,7 @@ export default function App() {
       <MotionConfig reducedMotion="user">
         <AmbientLight section={section} />
         <Cursor />
-        <Nav active={section} onStage={onStage} />
+        <Nav active={section} />
         <Suspense fallback={<main id="main" className="min-h-svh" />}>
           <Routes>
             {routes.map((r) => (
@@ -61,6 +60,7 @@ export default function App() {
           </Routes>
         </Suspense>
         <Footer />
+        <Choreography page={pathname} />
       </MotionConfig>
     </LazyMotion>
   );

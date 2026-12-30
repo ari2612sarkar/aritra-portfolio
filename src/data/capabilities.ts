@@ -1,13 +1,12 @@
-import type { SceneName } from '@/three/scenes';
-
 /**
- * The four cards after the hero. Skills are a subset of expertise.ts, and each
+ * The four cards after the hero. Skills are a subset of skills.ts and expertise.ts, and each
  * card names only projects whose case study demonstrates that discipline.
  */
 export type Capability = {
   id: string;
   title: string;
-  scene: SceneName;
+  /** File name of the still shown when the field is not running. */
+  scene: 'agents' | 'backend' | 'data' | 'learning';
   body: string;
   skills: string[];
   projects: string[];

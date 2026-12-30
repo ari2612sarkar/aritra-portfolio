@@ -1,14 +1,14 @@
 /**
- * Technical expertise, grouped as capabilities rather than a logo wall.
- * Technology lists are drawn from the CV skills section and cross-checked against
- * what actually appears in the repositories.
+ * What the technologies in skills.ts are used for, grouped as capabilities. Drawn from the CV skills
+ * section and cross-checked against what actually appears in the repositories. Anything with a logo
+ * of its own is in skills.ts and is not repeated here.
  */
 
 export type ExpertiseGroup = {
   id: string;
   title: string;
   description: string;
-  items: string[];
+  methods: string[];
 };
 
 export const expertise: ExpertiseGroup[] = [
@@ -17,14 +17,9 @@ export const expertise: ExpertiseGroup[] = [
     title: 'Generative AI & LLM Systems',
     description:
       'Retrieval pipelines with grounded citations, agentic workflows as explicit state machines, structured extraction with schema validation, and the evaluation harnesses that tell you whether any of it works.',
-    items: [
+    methods: [
       'RAG & hybrid retrieval',
-      'LangGraph · LangChain',
       'Cross-encoder reranking',
-      'FAISS · Qdrant',
-      'Sentence Transformers',
-      'Claude · Gemini · Mistral',
-      'Amazon Bedrock',
       'Structured extraction',
       'Retrieval evaluation',
       'LLM routing & failover',
@@ -35,17 +30,12 @@ export const expertise: ExpertiseGroup[] = [
     title: 'Backend & Distributed Systems',
     description:
       'Python services built to behave predictably under concurrency and failure: atomic job claiming, lease and heartbeat recovery, idempotent ingestion, and authorisation that works offline.',
-    items: [
-      'FastAPI · Flask · Django',
+    methods: [
       'Background job orchestration',
       'Atomic claiming · leases',
       'Idempotent ingestion',
       'REST API design',
-      'MQTT',
-      'ES256 JWT',
-      'Kubernetes · ArgoCD',
-      'Docker',
-      'Redis',
+      'ES256 token verification',
     ],
   },
   {
@@ -53,16 +43,12 @@ export const expertise: ExpertiseGroup[] = [
     title: 'Machine Learning & Deep Learning',
     description:
       'Supervised modelling with honest evaluation, transformer internals implemented from first principles, and computer-vision pipelines, judged on per-class metrics rather than headline accuracy.',
-    items: [
-      'PyTorch · TensorFlow/Keras',
-      'scikit-learn · XGBoost',
+    methods: [
       'Transformer architecture',
       'RoPE · RMSNorm · SwiGLU',
       'Quantisation (INT8/INT4)',
       'Feature engineering',
       'Model evaluation',
-      'OpenCV',
-      'NumPy · SciPy · Pandas',
     ],
   },
   {
@@ -70,15 +56,11 @@ export const expertise: ExpertiseGroup[] = [
     title: 'Data Engineering & Analytics',
     description:
       'Analytical SQL at depth, metrics pipelines, anomaly detection with transparent statistics, and safety layers that make database access by an automated agent defensible.',
-    items: [
-      'PostgreSQL · MongoDB',
-      'ClickHouse',
-      'SQLAlchemy · Pydantic',
+    methods: [
       'sqlglot AST validation',
       'Metrics & cohort analysis',
       'Experiment statistics',
       'Anomaly detection',
-      'Prometheus · Grafana',
     ],
   },
   {
@@ -86,12 +68,7 @@ export const expertise: ExpertiseGroup[] = [
     title: 'Full-Stack Application Development',
     description:
       'Interfaces that present server-computed truth rather than re-deriving it, with explicit loading, empty, partial and failure states instead of a generic error.',
-    items: [
-      'React · TypeScript',
-      'Vite · Tailwind CSS',
-      'Next.js',
-      'Leaflet',
-      'Streamlit · Gradio',
+    methods: [
       'Server-Sent Events',
       'Accessible components',
     ],
@@ -101,13 +78,10 @@ export const expertise: ExpertiseGroup[] = [
     title: 'Engineering Foundations',
     description:
       'Languages and practices underneath the rest: testing as specification, phase-gated delivery, and infrastructure defined in code.',
-    items: [
-      'Python · C/C++ · SQL',
-      'JavaScript · Bash',
-      'pytest · test design',
-      'Git · CI workflows',
-      'AWS (Lambda, Step Functions, S3, DynamoDB)',
-      'AWS CDK',
+    methods: [
+      'Test design',
+      'CI workflows',
+      'Infrastructure as code with AWS CDK',
       'Observability & tracing',
     ],
   },

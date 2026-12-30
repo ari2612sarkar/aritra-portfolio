@@ -3,9 +3,9 @@
 Personal engineering portfolio of **Aritra Sarkar**, AI & Backend Engineer, IIT Kharagpur.
 
 A cinematic portfolio in two themes, with full technical case studies for eight projects. The home page
-opens on a live 3D environment that separates into four disciplines as the visitor scrolls, and the
-lead projects each carry a 3D illustration of how they work. Built with React, Vite, TypeScript,
-Tailwind CSS, Three.js, GSAP and Motion. No backend, no tracking, no runtime data fetching.
+runs over one field of light points that changes shape with each section, and every project carries a
+drawing of its own that shows how it works. Built with React, Vite, TypeScript, Tailwind CSS, GSAP,
+Motion, Lenis and plain WebGL. No backend, no tracking, no runtime data fetching.
 
 **Live:** https://aritra-sarkar-portfolio.onrender.com/
 
@@ -26,8 +26,10 @@ The content of this site is treated as data with provenance, not copy.
 - No project claims users, customers, revenue, production traffic or business impact.
 - Screenshots are cropped from the project repositories and captioned with what they show, including
   when the data is synthetic. Code excerpts are verbatim and link to the file they came from.
-- The 3D scenes are illustrations of each project's documented pipeline. Each has a sentence saying what it shows,
-  and none stands in for a screenshot or a measurement.
+- The project drawings illustrate each project's documented pipeline. Each has a sentence saying what it
+  shows, and none stands in for a screenshot or a measurement.
+- A skill never states a level. Where it was used is looked up in the stack lists of `projects.ts` and
+  `experience.ts`, and is left out when neither names it.
 - Before and after charts exist only where a repository records both measurements.
 
 If you fork this, replace the files in `src/data/`, where all content lives.
@@ -42,39 +44,62 @@ If you fork this, replace the files in `src/data/`, where all content lives.
 | Build | Vite 8 | Fast builds, first-class TS, simple static output |
 | Language | TypeScript 7 (strict) | Content is typed, so a malformed case study fails the build |
 | Styling | Tailwind CSS 4 | Design tokens in CSS variables, theming without a runtime |
-| 3D | Three.js | Procedural scenes with no model or texture downloads, loaded on demand |
-| Scroll story | GSAP ScrollTrigger | Scrubs the 3D stage; loaded with it, never in the first request |
-| Interface motion | Motion (framer-motion) | Reveals and small transitions, loaded through `LazyMotion` |
+| Background and drawings | WebGL 2 and Canvas 2D, no library | One draw call of points and some line drawings need no scene graph |
+| Scroll-linked motion | GSAP ScrollTrigger | Everything tied to the scroll position; loaded when the page is idle |
+| Wheel smoothing | Lenis | Smooths a mouse wheel over native scrolling; touch and keyboard are left alone |
+| Interface motion | Motion (framer-motion) | Entrances and state changes, loaded through `LazyMotion` |
 | Icons | lucide-react | Tree-shaken SVG icons |
 | Routing | React Router 7 | Routed case-study pages with a shared shell |
 
-The first load is roughly 180 kB of gzipped JS (React, Motion, app). The 3D layer adds about 200 kB
-gzipped, fetched only after the page is idle and only on devices that will use it. Case studies, the 404
-page and the cursor load separately.
+The first load is roughly 180 kB of gzipped JS (React, Motion, app). Scroll motion, the background field and
+the project drawings add about 72 kB, fetched after the page is idle and only on devices that will use
+them. Case studies, the 404 page and the cursor load separately.
+
+**Decisions on dependencies.** Each kind of animation has one owner, so no two libraries move the same
+element. Three.js was removed: the field is one shader in `src/field/shaders.ts` and saves well over
+100 kB. React Three Fiber was not added for the same reason. The logos are plain SVG files collected by a
+script, so no icon package reaches the browser.
 
 ---
 
-## The 3D layer
+## Motion
 
 | File | Role |
 |---|---|
-| `src/lib/live3d.ts` | One switch for all 3D: off without WebGL, with reduced motion, with data saver, or if frames stay too slow |
-| `src/three/kit.ts` | Glass, links, packets and glows shared by every scene. The glass is one small shader with its own studio lights, so it needs no environment map |
-| `src/three/look.ts` | How each theme lights the scenes. Scenes name colour roles, never colours |
-| `src/three/world.ts` | The hero environment and its separation into four groups |
-| `src/three/stage.ts` | Connects scroll position to the hero environment |
-| `src/three/scenes/` | The four capability scenes and six project scenes |
-| `src/three/deck.ts` | Draws all ten small scenes with one WebGL context, taking turns |
-| `src/three/loop.ts` | The only 3D loop, and the quality control described below |
+| `src/motion/scenes.ts` | All scroll-linked motion. Components ask for it with `data-` attributes, listed at the top of the file |
+| `src/motion/scroll.ts` | Lenis, driven by GSAP's clock |
+| `src/field/` | The background: `forms.ts` names the shapes, `shaders.ts` draws them, `mount.ts` decides which one a scroll position calls for |
+| `src/field/loop.ts` | The only drawing loop, and the quality control described below |
+| `src/instruments/` | One drawing per project, sharing the pen in `pen.ts` |
+| `src/components/Reveal.tsx`, `SplitText.tsx` | Entrances that play once |
+| `src/lib/pointer.ts` | Everything that follows the mouse |
+| `src/lib/live3d.ts` | One switch for the live field: off without WebGL, with reduced motion, with data saver, or if frames stay too slow |
 
-**Quality control.** Before the hero appears, `loop.start()` times a few real frames on the graphics card
-and picks the highest of five levels that fits the budget. Levels differ in resolution, edge smoothing and
-particle count, never in what the scene shows. While running, quality drops when frames fall below 55 a
-second. It rises one step at a time, only when nothing is moving and a new measurement shows there is room.
-Rises that fail become rarer and stop after three, so quality cannot flicker.
+A section gets a shape with `form="ridge"` on `Section`. Nothing is pinned, and the page always scrolls at
+the visitor's speed.
 
-When 3D is off, every scene shows a still from `public/scenes/dark/` or `light/`. After changing a scene, regenerate
-them with `scripts/posters.mjs`; the file explains how.
+**Quality control.** Before the field appears, `loop.start()` times a few real frames on the graphics card
+and picks the highest level that fits the budget. Levels differ in resolution and in the number of points.
+While running, quality drops when frames fall below 55 a second. It rises one step at a time, only when
+nothing is moving and a new measurement shows there is room. Rises that fail become rarer and stop after
+three, so quality cannot flicker. The field stops while a solid section covers the screen.
+
+When it is off, a still from `public/scenes/dark/` or `light/` takes its place. After changing a shape,
+regenerate the stills with `scripts/stills.mjs`; the file explains how.
+
+## Skills and logos
+
+`src/data/skills.ts` lists the skills by category. Their logos are in `public/icons/`, collected by
+`scripts/icons.mjs` from simple-icons and gilbarbara/logos (CC0), and devicon and lobehub/icons (MIT). Logos
+that would disappear on black have a second file ending in `-dark`. The trademarks belong to their owners.
+XGBoost has no official SVG logo, so it shows its initials. FAISS carries the mark of Meta, which makes
+it, and Sentence Transformers that of Hugging Face, which maintains it.
+
+## Research and academic projects
+
+`src/data/research.ts` holds the Bachelor Thesis Project. It stays off the page until both `title` and
+`summary` are filled in. Then a "Research & Academic Projects" part appears after the eight projects,
+with no other change needed.
 
 GSAP is used under its [standard no-charge license](https://gsap.com/standard-license).
 
@@ -86,8 +111,9 @@ GSAP is used under its [standard no-charge license](https://gsap.com/standard-li
 aritra-portfolio/
 ├── public/
 │   ├── favicon.svg            # monogram mark
+│   ├── icons/                 # technology logos
 │   ├── images/                # project screenshots, WebP at two widths
-│   ├── scenes/                # stills of the 3D scenes
+│   ├── scenes/                # stills of the background field
 │   ├── og-image.png           # 1200×630 social preview
 │   ├── resume.pdf             # downloadable CV
 │   ├── robots.txt
@@ -95,30 +121,34 @@ aritra-portfolio/
 ├── src/
 │   ├── assets/fonts/          # self-hosted font subsets and their licences
 │   ├── components/
-│   │   ├── Stage, SceneView   # the hero's 3D stage, and one small 3D scene
+│   │   ├── Backdrop, Instrument  # the background field, and one project's drawing
+│   │   ├── Choreography       # loads the scroll motion when the page is idle
 │   │   ├── InferenceField     # 404 page canvas
 │   │   ├── SignalThread       # scroll-linked line that joins the sections
-│   │   ├── Reveal, SplitText  # the only two entrance animations
+│   │   ├── Reveal, SplitText, Ignite  # entrances, and a statement that lights up as it is read
 │   │   ├── Cursor, Edge       # the ring around the cursor, and the light along a card's edges
-│   │   ├── ProjectCard, SignalPath, StatusBadge, CountUp
+│   │   ├── ProjectSpread, SkillBand, SignalPath, StatusBadge, CountUp
 │   │   └── ArchitectureDiagram, Comparison, CodeExcerpt, ProjectImage
-│   ├── sections/              # Hero, Capabilities, Projects, About, Experience, Expertise,
+│   ├── sections/              # Hero, Capabilities, Projects, ResearchProjects, About, Experience, Expertise,
 │   │                          # Approach, GithubActivity, Achievements, Contact
 │   ├── pages/                 # HomePage, ProjectPage (case study), NotFoundPage (404)
 │   ├── data/                  # ALL CONTENT LIVES HERE
 │   │   ├── profile.ts         # identity, contact, philosophy
 │   │   ├── experience.ts      # roles, dates, verification notes
 │   │   ├── projects.ts        # case studies, metrics, limitations
+│   │   ├── research.ts        # the thesis project, hidden until it has a title
+│   │   ├── skills.ts          # technologies and their logos
 │   │   ├── capabilities.ts    # the four cards after the hero
 │   │   ├── expertise.ts       # capability groups, engineering approach
 │   │   ├── achievements.ts    # CV-transcribed achievements
 │   │   └── github.ts          # repository highlights
-│   ├── three/                 # the 3D layer, described above
+│   ├── field/, instruments/, motion/   # described above
 │   ├── hooks/                 # media queries, scroll position, section tracking
 │   ├── lib/                   # pointer effects, themes, motion timing, view transitions, helpers
 │   ├── styles/index.css       # design tokens, themes, utilities
 │   ├── App.tsx                # shell + routes
 │   └── main.tsx               # entry
+├── scripts/                   # regenerate the stills and the logos
 ├── .github/workflows/         # ci.yml, deploy-pages.yml
 ├── index.html                 # SEO, Open Graph, JSON-LD
 ├── render.yaml                # Render static site + SPA rewrite
@@ -191,20 +221,20 @@ Two differences from Render are handled in the workflow:
 ## Design system
 
 Two themes share one structure: pitch black lit in red and orange (the default), and ivory with green.
-Their tokens sit side by side in `src/styles/index.css`, and the matching 3D lighting in
-`src/three/look.ts`. `src/lib/theme.ts` switches both in the same frame.
+Their tokens sit side by side in `src/styles/index.css`, and the matching colours of the
+field in `src/field/engine.ts`. `src/lib/theme.ts` switches both in the same frame.
 
 Type tokens live in the `@theme` block of `src/styles/index.css`. Text uses one scale: label 12 px, meta 13,
 small 15, body 16 to 17, prose 17 to 18, lead 17 to 19, then four heading steps. Paragraphs are held to
 two reading measures, so nothing spans the full page.
 
-Motion follows three rules: it plays once, it moves only `transform` and `opacity`, and it never holds
-text back. The hero copy is legible from its first frame, and each element reveals on its own position.
+Motion follows three rules: an entrance plays once, it moves only `transform`, `opacity` and `clip-path`,
+and it never holds the page still.
 
 ### Cursor and hover
 
-`src/lib/pointer.ts` runs the ring, the glow behind the page, card tilt, edge light and the pull of the
-main buttons from one listener and one frame callback, which stops when everything has settled. It writes
+`src/lib/pointer.ts` runs the ring, the glow behind the page, card tilt, edge light, the pull of the
+main buttons and the rise of the logos from one listener and one frame callback, which stops when everything has settled. It writes
 transforms and opacity only. The dot in the middle is a real system cursor image, so it never lags, and code keeps the
 text cursor. Touch devices, reduced motion and forced colours keep the normal cursor and download none of it.
 
@@ -215,9 +245,11 @@ text cursor. Touch devices, reduced motion and forced colours keep the normal cu
   Escape and returns focus.
 - Text contrast is at least 4.5:1 in both themes.
 - Under `prefers-reduced-motion` content is present without waiting for scroll, counters show their
-  final value, view transitions are skipped and every 3D scene is a still image.
-- 3D scenes stop when they are off screen or the tab is hidden, and draw at half rate when nobody is
-  touching the page on phones and slower machines.
+  final value, view transitions are skipped, the field is a still image
+  and each drawing shows one finished frame.
+- Each skill category is one Tab stop with arrow keys inside, and every logo has a name and a description.
+- Drawing stops off screen and in a hidden tab, and runs at half rate when nobody is touching the page
+  on phones and slower machines.
 - Fonts are self-hosted with a metric-matched fallback, and images have fixed dimensions, so nothing
   shifts while loading.
 - Back and forward restore the previous scroll position.

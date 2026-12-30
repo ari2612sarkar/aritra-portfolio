@@ -1,54 +1,61 @@
-import { Fragment } from 'react';
-import * as m from 'framer-motion/m';
-import { easeOutExpo, viewportOnce } from '@/lib/motion';
+import { Fragment, useRef, type CSSProperties } from 'react';
+import { useInView } from 'framer-motion';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { cx } from '@/lib/utils';
 
 /**
- * Word-level masked reveal: each word rises out of its own clipping box. Words
- * are separated by real spaces, so wrapping, selection and find-in-page behave
- * as they would for plain text. Reduced motion renders the string untouched.
+ * Text that rises out of its own line, letter by letter or word by word. Words are separated by
+ * real spaces and never break inside, so wrapping, selection and find-in-page work as for plain
+ * text. The movement is a CSS animation, so it stays smooth while the page is still starting up.
+ *
+ * Letters are read out one at a time by some screen readers, so a heading split into letters
+ * carries its text in an aria-label as well.
  */
 export function SplitText({
   text,
   delay = 0,
-  stagger = 0.04,
+  by = 'word',
   onMount = false,
   wordClassName,
 }: {
   text: string;
+  /** Seconds. */
   delay?: number;
-  stagger?: number;
-  /** Play on mount instead of on scroll, for text above the fold. */
+  by?: 'word' | 'letter';
+  /** Play at once instead of on scroll, for text above the fold. */
   onMount?: boolean;
   wordClassName?: string;
 }) {
-  const reduced = useReducedMotion();
-  if (reduced) return <span className={wordClassName}>{text}</span>;
-
-  // The mask is what gets observed: the word itself starts clipped, out of sight.
-  const trigger = onMount ? { animate: 'shown' } : { whileInView: 'shown', viewport: viewportOnce };
+  const ref = useRef<HTMLSpanElement>(null);
+  const seen = useInView(ref, { once: true, margin: '0px 0px -8% 0px' });
+  if (useReducedMotion()) return <span className={wordClassName}>{text}</span>;
 
   const words = text.split(' ');
-  return words.map((word, i) => (
-    <Fragment key={`${word}-${i}`}>
-      {i > 0 && ' '}
-      {/* Padding gives descenders room inside the mask; the margin gives it back. */}
-      <m.span
-        initial="hidden"
-        {...trigger}
-        className="-mx-[0.06em] -mb-[0.18em] inline-block overflow-hidden px-[0.06em] pb-[0.18em] align-bottom"
-      >
-        <m.span
-          className={cx('inline-block', wordClassName)}
-          // Lets a gradient run across the whole phrase instead of restarting on each word.
-          style={{ '--word': i, '--words': words.length } as Record<string, number>}
-          variants={{ hidden: { y: '120%' }, shown: { y: '0%' } }}
-          transition={{ duration: 0.65, ease: easeOutExpo, delay: delay + i * stagger }}
-        >
-          {word}
-        </m.span>
-      </m.span>
-    </Fragment>
-  ));
+  const gap = by === 'letter' ? 0.022 : 0.055;
+  let order = 0;
+  const bit = (content: string, key: number, style?: CSSProperties) => (
+    <span
+      key={key}
+      className={cx('split-bit', by === 'word' && wordClassName)}
+      style={{ animationDelay: `${(delay + order++ * gap).toFixed(3)}s`, ...style }}
+    >
+      {content}
+    </span>
+  );
+
+  return (
+    <span ref={ref} data-shown={onMount || seen || undefined} className="split">
+      {words.map((word, i) => (
+        <Fragment key={i}>
+          {i > 0 && ' '}
+          <span className="split-mask">
+            {by === 'letter'
+              ? [...word].map((letter, n) => bit(letter, n))
+              : // Lets a gradient run across the whole phrase instead of restarting on each word.
+                bit(word, 0, { '--word': i, '--words': words.length } as CSSProperties)}
+          </span>
+        </Fragment>
+      ))}
+    </span>
+  );
 }

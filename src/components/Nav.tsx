@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, useScroll, useSpring } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import * as m from 'framer-motion/m';
 import { Download, Moon, Sun } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ButtonLink } from '@/components/Button';
 import { profile } from '@/data/profile';
+import { holdPage } from '@/lib/glide';
 import { easeOutExpo } from '@/lib/motion';
 import { toggleTheme, useTheme } from '@/lib/theme';
 import { asset, cx } from '@/lib/utils';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 /** The numbers match the section headings; 07, Achievements, is reached by scrolling. */
 const SECTIONS = [
@@ -24,29 +24,8 @@ const SECTIONS = [
 const iconButton =
   'flex h-10 w-10 items-center justify-center rounded-full border border-hairline text-secondary transition-[color,border-color,scale] duration-300 hover:border-accent hover:text-accent active:scale-90';
 
-/** Reading progress, drawn along the header's lower edge. */
-function Progress() {
-  const reduced = useReducedMotion();
-  const { scrollYProgress } = useScroll();
-  const smooth = useSpring(scrollYProgress, { stiffness: 140, damping: 30, restDelta: 0.001 });
-  return (
-    <m.span
-      aria-hidden
-      style={{ scaleX: reduced ? scrollYProgress : smooth }}
-      className="absolute inset-x-0 bottom-0 h-px origin-left bg-accent"
-    />
-  );
-}
-
-export function Nav({
-  active,
-  onStage,
-}: {
-  /** Section in view, or '' on pages without sections. */
-  active: string;
-  /** Over the home page's 3D opening. Blurring a moving picture is costly, so the header is plain there. */
-  onStage: boolean;
-}) {
+/** `active` is the section in view, or '' on pages without sections. */
+export function Nav({ active }: { active: string }) {
   const theme = useTheme();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
@@ -87,6 +66,7 @@ export function Nav({
     const behind = document.querySelectorAll<HTMLElement>('main, footer');
     behind.forEach((el) => (el.inert = true));
     document.body.style.overflow = 'hidden';
+    holdPage(true);
     sheetRef.current?.querySelector('a')?.focus();
 
     const close = () => setOpen(false);
@@ -101,6 +81,7 @@ export function Nav({
     return () => {
       behind.forEach((el) => (el.inert = false));
       document.body.style.overflow = '';
+      holdPage(false);
       window.removeEventListener('keydown', onKey);
       desktop.removeEventListener('change', close);
     };
@@ -126,8 +107,8 @@ export function Nav({
         <span
           aria-hidden
           className={cx(
-            'absolute inset-0 border-b border-hairline transition-opacity duration-300',
-            onStage ? 'bg-surface/95' : 'bg-[color:var(--surface-overlay)] backdrop-blur-lg',
+            // Plain rather than blurred: a blur would be worked out again on every frame of a scroll.
+            'absolute inset-0 border-b border-hairline bg-surface transition-opacity duration-300',
             solid ? 'opacity-100' : 'opacity-0',
           )}
         />
@@ -223,7 +204,8 @@ export function Nav({
             </button>
           </div>
         </nav>
-        <Progress />
+        {/* Reading progress. motion/scenes.ts draws it; without that it stays away. */}
+        <span data-progress className="absolute inset-x-0 bottom-0 h-px origin-left scale-x-0 bg-accent" aria-hidden />
       </header>
 
       <AnimatePresence>

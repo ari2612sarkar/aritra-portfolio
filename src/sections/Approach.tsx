@@ -7,6 +7,7 @@ export function Approach() {
     <Section
       id="approach"
       index="05"
+      form="waves"
       title="Engineering Approach"
       lead="Four positions I keep returning to, each one taken from something that broke."
     >
@@ -19,10 +20,10 @@ export function Approach() {
           >
             <h3 className="text-body font-medium text-accent lg:pt-2">{a.title}</h3>
             <div>
-              <p className="serif-accent text-[clamp(1.625rem,1.3rem+1.4vw,2.375rem)] leading-tight text-primary">
+              <p data-shift={7} className="serif-accent text-[clamp(1.875rem,1.3rem+2.6vw,3.5rem)] leading-[1.08] text-balance text-primary">
                 {a.principle}
               </p>
-              <p className="mt-4 max-w-measure-wide text-body text-secondary">{a.body}</p>
+              <p className="mt-5 max-w-measure-wide text-body text-secondary">{a.body}</p>
             </div>
           </Reveal>
         ))}

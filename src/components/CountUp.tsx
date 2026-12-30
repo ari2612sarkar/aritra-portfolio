@@ -10,15 +10,13 @@ function parse(value: string) {
   if (!m) return null;
   const [, prefix, sign, digits, suffix] = m;
   const decimals = digits.split('.')[1]?.length ?? 0;
-  const format = (v: number) =>
-    prefix +
-    sign +
-    v.toLocaleString('en-US', {
-      minimumFractionDigits: decimals,
-      maximumFractionDigits: decimals,
-      useGrouping: digits.includes(','),
-    }) +
-    suffix;
+  // Made once: building a formatter costs far more than using it, and this runs on every frame.
+  const { format: plain } = new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+    useGrouping: digits.includes(','),
+  });
+  const format = (v: number) => prefix + sign + plain(v) + suffix;
   return { target: parseFloat(digits.replaceAll(',', '')), format };
 }
 

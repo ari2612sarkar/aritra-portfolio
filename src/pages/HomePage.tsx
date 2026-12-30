@@ -1,4 +1,5 @@
-import { Stage } from '@/components/Stage';
+import { useState } from 'react';
+import { Backdrop } from '@/components/Backdrop';
 import { About } from '@/sections/About';
 import { Achievements } from '@/sections/Achievements';
 import { Approach } from '@/sections/Approach';
@@ -11,12 +12,13 @@ import { Hero } from '@/sections/Hero';
 import { Projects } from '@/sections/Projects';
 
 export function HomePage() {
+  // While the field runs, the capability cards are windows onto it. Without it they hold stills.
+  const [fieldLive, setFieldLive] = useState(false);
   return (
     <main id="main" tabIndex={-1} className="relative">
-      <Stage>
-        <Hero />
-        <Capabilities />
-      </Stage>
+      <Backdrop onLive={setFieldLive} />
+      <Hero />
+      <Capabilities live={fieldLive} />
       <Projects />
       <About />
       <Experience />

@@ -44,11 +44,14 @@ type Held = { el: HTMLElement; eased: Eased; box?: DOMRect };
 const REACH = 420;
 const CARD = '.lift, .glass';
 const MAGNET = '[data-magnetic]';
+const SWARM = '[data-swarm]';
+/** How far around the pointer, in pixels, the logos of a swarm respond. */
+const NEAR = 150;
 const ACTIVE = '[data-cursor], a, button, summary, [role="button"]';
 
 /**
- * Everything that follows the mouse: the cursor's ring, the glow behind the page, and
- * the tilt and light of the card or the pull of the button beneath it.
+ * Everything that follows the mouse: the cursor's ring, the glow behind the page, the tilt and
+ * light of the card or the pull of the button beneath it, and the rise of the logos around it.
  *
  * One listener notes where the pointer is. One callback in Motion's frame loop eases
  * whatever has not arrived yet and stops once all of it has. Only transforms are
@@ -63,6 +66,7 @@ export function followPointer(ring: HTMLElement, glow: HTMLElement) {
   let shown = false;
   let card: Held | undefined;
   let magnet: Held | undefined;
+  let swarm: (Held & { middles?: { x: number; y: number }[]; bits: HTMLElement[] }) | undefined;
 
   const step = ({ delta }: FrameData) => {
     const dt = Math.min(delta, 50) / 1000;
@@ -113,6 +117,18 @@ export function followPointer(ring: HTMLElement, glow: HTMLElement) {
       el.style.transform = done && !x && !y ? '' : `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
     });
 
+  /** Each bit's rise, from 0 to 1. The nearest come forward the most, so the wall bends towards the hand. */
+  const bitsOf = (el: HTMLElement) => [...el.querySelectorAll<HTMLElement>('[data-bit]')];
+  const risen = (el: HTMLElement) => {
+    const bits = bitsOf(el);
+    return new Eased(bits.length, 11, (at, done) => {
+      bits.forEach((bit, i) => {
+        const up = at[i];
+        bit.style.transform = done && !up ? '' : `translate3d(0, ${(up * -9).toFixed(2)}px, 0) scale(${(1 + up * 0.2).toFixed(3)})`;
+      });
+    });
+  };
+
   const hold = (el: HTMLElement, make: (el: HTMLElement) => Eased): Held => {
     let eased = known.get(el);
     if (!eased) known.set(el, (eased = make(el)));
@@ -147,6 +163,18 @@ export function followPointer(ring: HTMLElement, glow: HTMLElement) {
       eased.to[1] = clamp((y - box.top - box.height / 2) * 0.28, 5);
       wake(eased);
     }
+    if (swarm) {
+      const { eased, bits } = swarm;
+      swarm.middles ??= bits.map((bit) => {
+        const box = (bit.parentElement ?? bit).getBoundingClientRect();
+        return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+      });
+      swarm.middles.forEach((mid, i) => {
+        const away = Math.hypot(mid.x - x, mid.y - y) / NEAR;
+        eased.to[i] = away < 1 ? (1 - away * away) ** 2 : 0;
+      });
+      wake(eased);
+    }
   };
 
   const release = (held?: Held) => {
@@ -155,6 +183,12 @@ export function followPointer(ring: HTMLElement, glow: HTMLElement) {
     held.eased.to[0] = held.eased.to[1] = 0;
     if (held.eased.to.length > 2) held.eased.to[2] = 0;
     wake(held.eased);
+  };
+  const disperse = () => {
+    if (!swarm) return;
+    swarm.eased.to.fill(0);
+    wake(swarm.eased);
+    swarm = undefined;
   };
 
   const onOver = (e: PointerEvent) => {
@@ -169,6 +203,11 @@ export function followPointer(ring: HTMLElement, glow: HTMLElement) {
     if (nextMagnet !== magnet?.el) {
       release(magnet);
       magnet = nextMagnet && hold(nextMagnet, pulled);
+    }
+    const nextSwarm = e.target.closest<HTMLElement>(SWARM) ?? undefined;
+    if (nextSwarm !== swarm?.el) {
+      disperse();
+      swarm = nextSwarm && { ...hold(nextSwarm, risen), bits: bitsOf(nextSwarm) };
     }
     const active = e.target.closest<HTMLElement>(ACTIVE);
     ring.dataset.mode = active ? (active.dataset.cursor ?? 'link') : '';
@@ -196,6 +235,7 @@ export function followPointer(ring: HTMLElement, glow: HTMLElement) {
     root.dataset.pointer = '';
     release(card);
     release(magnet);
+    disperse();
     card = magnet = undefined;
   };
 
@@ -203,6 +243,7 @@ export function followPointer(ring: HTMLElement, glow: HTMLElement) {
   const onScroll = () => {
     if (card) card.box = undefined;
     if (magnet) magnet.box = undefined;
+    if (swarm) swarm.middles = undefined;
   };
   // Someone who starts moving by keyboard has no use for the ring.
   const onKey = (e: KeyboardEvent) => e.key === 'Tab' && hide();

@@ -1,22 +1,23 @@
 import { useRef } from 'react';
 import { useInView } from 'framer-motion';
 import { Edge } from '@/components/Edge';
-import { SceneView } from '@/components/SceneView';
 import { SplitText } from '@/components/SplitText';
 import { TransitionLink } from '@/components/TransitionLink';
 import { capabilities } from '@/data/capabilities';
 import { getProject } from '@/data/projects';
 import { useStoryLayout } from '@/lib/live3d';
-import { cx, pad2 } from '@/lib/utils';
+import { useTheme } from '@/lib/theme';
+import { asset, cx, pad2 } from '@/lib/utils';
 
 const SPANS = ['lg:col-span-7', 'lg:col-span-5', 'lg:col-span-5', 'lg:col-span-7'];
 
 /**
- * Four disciplines as four parts of the hero's kernel. The heading holds an open
- * screen in which the kernel separates; each part then settles into its card.
+ * Four disciplines as four parts of the hero's field. The heading holds an open screen in which the
+ * field separates; each part then settles into its card, whose upper half is a window onto it.
  */
-export function Capabilities() {
+export function Capabilities({ live }: { live: boolean }) {
   const story = useStoryLayout();
+  const theme = useTheme();
   return (
     <section id="capabilities" aria-labelledby="capabilities-title" className="relative scroll-mt-16">
       <div
@@ -41,12 +42,20 @@ export function Capabilities() {
           <li key={c.id} data-card className={cx('flex', SPANS[i])}>
             {/* The scroll entrance moves this wrapper, so it never competes with the hover tilt. */}
             <div className="flex w-full">
-              <article className="glass flex w-full flex-col" data-scene-host>
+              <article className="glass flex w-full flex-col">
                 <Edge inside />
-                <div data-dock className="relative flex min-h-[clamp(14rem,25vw,20.5rem)] flex-1">
-                  <SceneView name={c.scene} className="dock-fade mx-auto w-full max-w-2xl" />
+                <div data-dock className="relative min-h-[clamp(15rem,26vw,21.5rem)] flex-1">
+                  <img
+                    src={asset(`scenes/${theme}/${c.scene}.webp`)}
+                    alt=""
+                    width={720}
+                    height={520}
+                    loading="lazy"
+                    decoding="async"
+                    className={cx('absolute inset-0 h-full w-full object-contain transition-opacity duration-500', live && 'opacity-0')}
+                  />
                 </div>
-                <div className="p-6 pt-3 sm:p-8 sm:pt-4">
+                <div className="glass-text p-6 pt-5 sm:p-8 sm:pt-6">
                   <div className="flex items-baseline gap-4">
                     <span className="font-mono text-meta tabular-nums text-accent" aria-hidden>
                       {pad2(i + 1)}

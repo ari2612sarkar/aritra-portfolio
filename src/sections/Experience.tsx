@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { AnimatePresence, useInView, useSpring } from 'framer-motion';
+import { AnimatePresence, useInView } from 'framer-motion';
 import * as m from 'framer-motion/m';
 import { Info, MapPin } from 'lucide-react';
 import { Reveal } from '@/components/Reveal';
@@ -8,12 +8,10 @@ import { SideInterestCard } from '@/components/SideInterestCard';
 import { Tag } from '@/components/Tag';
 import { experience, type Experience as Job } from '@/data/experience';
 import { sideInterests } from '@/data/sideInterests';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { useSectionProgress } from '@/hooks/useSectionProgress';
 import { easeOutExpo } from '@/lib/motion';
 import { cx } from '@/lib/utils';
 
-/** The line fills to this height of the viewport, and a node lights as it passes. */
+/** The line fills to this height of the viewport (motion/scenes.ts), and a node lights as it passes. */
 const TRACE_LINE = 0.62;
 
 function Role({ job, open, onToggle }: { job: Job; open: boolean; onToggle: () => void }) {
@@ -41,6 +39,7 @@ function Role({ job, open, onToggle }: { job: Job; open: boolean; onToggle: () =
       </span>
 
       <Reveal
+        by="slide"
         className={cx(
           'rounded-2xl border px-5 py-6 transition-colors duration-300 sm:px-7',
           current
@@ -130,11 +129,6 @@ function Role({ job, open, onToggle }: { job: Job; open: boolean; onToggle: () =
 
 export function Experience() {
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set([experience[0].id]));
-  const listRef = useRef<HTMLOListElement>(null);
-  const reduced = useReducedMotion();
-
-  const scrollYProgress = useSectionProgress(listRef, [`start ${TRACE_LINE}`, `end ${TRACE_LINE}`]);
-  const trace = useSpring(scrollYProgress, { stiffness: 140, damping: 30, restDelta: 0.001 });
 
   const allOpen = open.size === experience.length;
   const toggle = (id: string) =>
@@ -148,6 +142,7 @@ export function Experience() {
     <Section
       id="experience"
       index="03"
+      form="ridge"
       title="Experience"
       lead="Five internships and a research fellowship, across backend, GenAI, document systems and energy research. Open a role to see what I worked on."
       aside={
@@ -160,13 +155,9 @@ export function Experience() {
         </button>
       }
     >
-      <ol ref={listRef} className="relative">
+      <ol className="relative">
         <span className="absolute inset-y-8 left-[7px] w-px bg-hairline-strong sm:left-[9px]" aria-hidden />
-        <m.span
-          style={{ scaleY: reduced ? 1 : trace }}
-          className="absolute inset-y-8 left-[7px] w-px origin-top bg-accent sm:left-[9px]"
-          aria-hidden
-        />
+        <span data-trace className="absolute inset-y-8 left-[7px] w-px origin-top bg-accent sm:left-[9px]" aria-hidden />
         {experience.map((job) => (
           <Role key={job.id} job={job} open={open.has(job.id)} onToggle={() => toggle(job.id)} />
         ))}

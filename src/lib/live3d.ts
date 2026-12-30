@@ -2,13 +2,21 @@ import { useSyncExternalStore } from 'react';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 /**
- * One switch for every 3D scene on the site. When it is off, scenes show their
- * still images and Three.js is never downloaded.
+ * One switch for the live background. When it is off, a still image takes its place and none of the
+ * code that draws it is downloaded.
  */
 let allowed: boolean | undefined;
 /** The first answer of the visit. Layout follows this one, so a later fallback moves nothing. */
 let allowedAtStart = false;
 const listeners = new Set<() => void>();
+
+/** Renderers that draw on the processor. Browsers do not always admit to them when asked to refuse. */
+const SOFTWARE = /swiftshader|llvmpipe|softpipe|software|basic render/i;
+
+function drawsInSoftware(gl: WebGL2RenderingContext) {
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  return SOFTWARE.test(String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)));
+}
 
 function check(): boolean {
   if (allowed !== undefined) return allowed;
@@ -20,8 +28,8 @@ function check(): boolean {
   } catch {
     // Some privacy settings throw instead of returning null.
   }
+  allowedAtStart = Boolean(gl && !drawsInSoftware(gl));
   gl?.getExtension('WEBGL_lose_context')?.loseContext();
-  allowedAtStart = Boolean(gl);
   return (allowed = allowedAtStart);
 }
 

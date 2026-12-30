@@ -22,6 +22,8 @@ export default defineConfig({
             if (id.includes('framer-motion') || id.includes('motion-dom') || id.includes('motion-utils')) {
               return 'motion';
             }
+            // Loaded once the page is idle (components/Choreography.tsx), so kept out of the first download.
+            if (id.includes('gsap') || id.includes('lenis')) return 'scroll';
             if (id.includes('react') || id.includes('scheduler')) return 'react';
             return 'vendor';
           }
