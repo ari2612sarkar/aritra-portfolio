@@ -27,7 +27,7 @@ export const skillGroups: SkillGroup[] = [
   {
     id: 'languages',
     title: 'Programming Languages',
-    about: 'Python for most services and models, C and C++ underneath, and the languages of the web in front.',
+    about: 'Python for most services and models, alongside C, C++ and the languages of the web.',
     skills: [
       { name: 'Python', icon: 'python', about: 'Services, pipelines and model code.', alias: ['Python 3.10+', 'Python 3.11', 'Python 3.12'] },
       { name: 'C', icon: 'c', dark: true, about: 'Close to the machine, with memory managed by hand.' },
