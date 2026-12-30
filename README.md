@@ -29,7 +29,7 @@ The content of this site is treated as data with provenance, not copy.
 - The project drawings illustrate each project's documented pipeline. Each has a sentence saying what it
   shows, and none stands in for a screenshot or a measurement.
 - A skill never states a level. Where it was used is looked up in the stack lists of `projects.ts`,
-  `research.ts` and `experience.ts`, and is left out when none names it.
+  `thesis.ts` and `experience.ts`, and is left out when none names it.
 - Before and after charts exist only where a repository records both measurements.
 
 If you fork this, replace the files in `src/data/`, where all content lives.
@@ -95,12 +95,10 @@ that would disappear on black have a second file ending in `-dark`. The trademar
 XGBoost has no official SVG logo, so it shows its initials. FAISS carries the mark of Meta, which makes
 it, and Sentence Transformers that of Hugging Face, which maintains it.
 
-## Research and academic projects
+## Bachelor thesis
 
-`src/data/research.ts` holds the Bachelor Thesis Project, shown as "Research & Academic Projects" after the
-eight projects. An entry stays off the page until both `title` and `summary` are filled in; every other
-field is optional. Its counts were read from the thesis repository, and the note above the entry says
-from which files.
+`src/data/thesis.ts` holds BTP 1, shown after Experience. Its title and results come from the thesis
+slides, and the note at the top of the file says what they do and do not cover.
 
 GSAP is used under its [standard no-charge license](https://gsap.com/standard-license).
 
@@ -130,14 +128,14 @@ aritra-portfolio/
 │   │   ├── Cursor, Edge       # the ring around the cursor, and the light along a card's edges
 │   │   ├── ProjectSpread, SkillBand, SignalPath, StatusBadge, CountUp
 │   │   └── ArchitectureDiagram, Comparison, CodeExcerpt, ProjectImage
-│   ├── sections/              # Hero, Capabilities, Projects, ResearchProjects, About, Experience, Expertise,
+│   ├── sections/              # Hero, Capabilities, Projects, About, Experience, Thesis, Expertise,
 │   │                          # Approach, GithubActivity, Achievements, Contact
 │   ├── pages/                 # HomePage, ProjectPage (case study), NotFoundPage (404)
 │   ├── data/                  # ALL CONTENT LIVES HERE
 │   │   ├── profile.ts         # identity, contact, philosophy
 │   │   ├── experience.ts      # roles, dates, verification notes
 │   │   ├── projects.ts        # case studies, metrics, limitations
-│   │   ├── research.ts        # the thesis project, and where its numbers come from
+│   │   ├── thesis.ts          # BTP 1, and where its numbers come from
 │   │   ├── skills.ts          # technologies and their logos
 │   │   ├── capabilities.ts    # the four cards after the hero
 │   │   ├── expertise.ts       # capability groups, engineering approach

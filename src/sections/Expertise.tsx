@@ -8,7 +8,7 @@ export function Expertise() {
   return (
     <Section
       id="expertise"
-      index="04"
+      index="05"
       ground="plate"
       title="Technical Expertise"
       lead="The tools first, then what I do with them. Choose a logo to see what it is for and where I used it."

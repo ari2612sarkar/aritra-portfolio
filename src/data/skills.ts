@@ -3,7 +3,7 @@
  *
  * Sources: the CV's skills section, the stacks in projects.ts and experience.ts, and the list Aritra
  * gave on 30 Dec 2026. `about` says what a technology is for, never how well it is known. Where it
- * was used is not written here: it is looked up in projects.ts, research.ts and experience.ts by `name` and
+ * was used is not written here: it is looked up in projects.ts, thesis.ts and experience.ts by `name` and
  * `alias`, so it cannot claim more than they do. No match shows no claim.
  *
  * Logos are in public/icons and come from scripts/icons.mjs. `dark` marks those with a second
@@ -11,7 +11,7 @@
  */
 import { experience } from '@/data/experience';
 import { projects } from '@/data/projects';
-import { publishedResearch } from '@/data/research';
+import { thesis } from '@/data/thesis';
 
 export type Skill = {
   name: string;
@@ -150,7 +150,7 @@ export function usedIn({ name, alias = [] }: Skill): string[] {
   // "Prometheus Consulting Services" is a role, and is matched on its stack like any other.
   return [
     ...projects.filter((p) => lists(p.stack)).map((p) => p.name),
-    ...publishedResearch.filter((r) => lists(r.stack ?? [])).map((r) => r.title),
+    ...(lists(thesis.stack) ? [thesis.name] : []),
     ...experience.filter((e) => lists(e.stack)).map((e) => e.company.split(',')[0]),
   ];
 }

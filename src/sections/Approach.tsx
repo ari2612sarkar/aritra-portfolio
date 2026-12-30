@@ -6,7 +6,7 @@ export function Approach() {
   return (
     <Section
       id="approach"
-      index="05"
+      index="06"
       form="waves"
       title="Engineering Approach"
       lead="Four positions I keep returning to, each one taken from something that broke."

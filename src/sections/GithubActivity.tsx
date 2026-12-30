@@ -12,7 +12,7 @@ export function GithubActivity() {
   return (
     <Section
       id="github"
-      index="06"
+      index="07"
       form="branches"
       title="GitHub Activity"
       lead="Twelve of twenty-nine public repositories. Test counts were read from each repository’s own suite."

@@ -25,7 +25,7 @@ export function Contact() {
     <section id="contact" className="relative scroll-mt-8 pt-24 sm:pt-32">
       <div className="container-page">
         <SectionHeader
-          index="08"
+          index="09"
           form="slash"
           lead="Open to engineering roles and collaborations across AI systems, backend infrastructure and data platforms. The fastest way to reach me is email."
         >

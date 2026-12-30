@@ -2,6 +2,7 @@
 const POSITIONS: Record<string, [x: number, y: number]> = {
   about: [38, -30],
   experience: [-40, -8],
+  'btp-1': [36, -14],
   projects: [36, 18],
   expertise: [-34, 26],
   approach: [30, -26],

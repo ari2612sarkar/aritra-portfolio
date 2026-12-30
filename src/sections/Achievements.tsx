@@ -6,7 +6,7 @@ export function Achievements() {
   return (
     <Section
       id="achievements"
-      index="07"
+      index="08"
       title="Achievements"
       lead="Transcribed from my CV. Nothing here is inferred or rounded up."
     >

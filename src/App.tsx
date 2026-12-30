@@ -18,6 +18,7 @@ const HOME_SECTIONS = [
   'projects',
   'about',
   'experience',
+  'btp-1',
   'expertise',
   'approach',
   'github',

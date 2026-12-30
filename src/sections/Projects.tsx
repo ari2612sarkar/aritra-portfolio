@@ -3,7 +3,6 @@ import { ProjectSpread } from '@/components/ProjectSpread';
 import { Reveal } from '@/components/Reveal';
 import { Section } from '@/components/Section';
 import { projects } from '@/data/projects';
-import { ResearchProjects } from '@/sections/ResearchProjects';
 
 export function Projects() {
   return (
@@ -27,8 +26,6 @@ export function Projects() {
         </Link>
         .
       </Reveal>
-
-      <ResearchProjects />
     </Section>
   );
 }

@@ -10,6 +10,7 @@ import { Expertise } from '@/sections/Expertise';
 import { GithubActivity } from '@/sections/GithubActivity';
 import { Hero } from '@/sections/Hero';
 import { Projects } from '@/sections/Projects';
+import { Thesis } from '@/sections/Thesis';
 
 export function HomePage() {
   // While the field runs, the capability cards are windows onto it. Without it they hold stills.
@@ -22,6 +23,7 @@ export function HomePage() {
       <Projects />
       <About />
       <Experience />
+      <Thesis />
       <Expertise />
       <Approach />
       <GithubActivity />
