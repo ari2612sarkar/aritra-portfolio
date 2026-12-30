@@ -107,7 +107,7 @@ export const repoHighlights: RepoHighlight[] = [
 /** Verifiable aggregate facts about the public GitHub account. */
 export const githubStats = [
   { label: 'Public repositories', value: '29' },
-  { label: 'Test functions in featured repos', value: '637' },
+  { label: 'Test functions in featured repos', value: '664' },
   { label: 'Primary languages', value: 'Python, TypeScript, SQL' },
-  { label: 'Featured case studies', value: '8' },
+  { label: 'Featured case studies', value: '9' },
 ] as const;

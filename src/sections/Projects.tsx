@@ -8,8 +8,9 @@ import { projects } from '@/data/projects';
 const SPANS: Record<string, string> = {
   productiq: 'lg:col-span-7',
   forgegpt: 'lg:col-span-5',
-  paypulse: 'lg:col-span-6',
-  'f1-podium-predictor': 'lg:col-span-6',
+  'eeg-cluster-decoder': 'lg:col-span-4',
+  paypulse: 'lg:col-span-4',
+  'f1-podium-predictor': 'lg:col-span-4',
 };
 
 export function Projects() {

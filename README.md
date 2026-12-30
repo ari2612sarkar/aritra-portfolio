@@ -2,7 +2,7 @@
 
 Personal engineering portfolio of **Aritra Sarkar**, AI & Backend Engineer, IIT Kharagpur.
 
-A cinematic portfolio in two themes, with full technical case studies for eight projects. The home page
+A cinematic portfolio in two themes, with full technical case studies for nine projects. The home page
 opens on a live 3D environment that separates into four disciplines as the visitor scrolls, and the
 lead projects each carry a 3D illustration of how they work. Built with React, Vite, TypeScript,
 Tailwind CSS, Three.js, GSAP and Motion. No backend, no tracking, no runtime data fetching.
