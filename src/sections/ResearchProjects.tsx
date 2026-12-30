@@ -27,12 +27,50 @@ export function ResearchProjects() {
   );
 }
 
+/** One row at a common height on a wide screen. On a phone the upright works share a row and each wide one has its own. */
+function Artworks({ items, credit }: NonNullable<PublishedResearch['artworks']>) {
+  return (
+    <figure className="mt-16 sm:mt-20">
+      <ul className="grid grid-cols-3 gap-x-3 gap-y-6 sm:flex sm:gap-x-4 lg:gap-x-5">
+        {items.map((work, i) => {
+          const wide = work.width > work.height;
+          return (
+            <li
+              key={work.file}
+              data-depth={i % 2 ? 0.035 : 0.012}
+              className={wide ? 'max-sm:order-1 max-sm:col-span-3' : undefined}
+              style={{ flex: `${(work.width / work.height).toFixed(3)} 1 0%` }}
+            >
+              <Reveal by="unroll" delay={i * 0.09}>
+                <img
+                  src={asset(`images/${work.file}.webp`)}
+                  alt=""
+                  width={work.width}
+                  height={work.height}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-auto w-full"
+                />
+                <p className="mt-3 text-meta text-secondary">{work.title}</p>
+                <p className="text-meta text-tertiary">{work.detail}</p>
+              </Reveal>
+            </li>
+          );
+        })}
+      </ul>
+      <figcaption className="mt-7 text-small text-tertiary">{credit}</figcaption>
+    </figure>
+  );
+}
+
 function Paper({ item }: { item: PublishedResearch }) {
   const facts = [
     ['Supervisor', item.supervisor],
     ['Department', item.department],
     ['Institution', item.institution],
     ['Period', item.period],
+    ['Stage', item.stage],
+    ['Built with', item.stack?.join(', ')],
   ].filter((f): f is [string, string] => Boolean(f[1]));
   const parts = [
     item.methodology?.length && {
@@ -75,7 +113,7 @@ function Paper({ item }: { item: PublishedResearch }) {
     item.results?.length && {
       title: 'Results',
       body: (
-        <dl className="grid gap-x-10 gap-y-7 sm:grid-cols-3">
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-3 sm:gap-x-10">
           {item.results.map((r) => (
             <div key={r.label} className="border-t border-hairline-strong pt-4">
               <dt className="text-small text-secondary">{r.label}</dt>
@@ -84,6 +122,18 @@ function Paper({ item }: { item: PublishedResearch }) {
             </div>
           ))}
         </dl>
+      ),
+    },
+    item.open?.length && {
+      title: 'Still open',
+      body: (
+        <ul className="max-w-measure-wide">
+          {item.open.map((line) => (
+            <li key={line} className="border-b border-hairline py-4 text-body text-secondary first:border-t">
+              {line}
+            </li>
+          ))}
+        </ul>
       ),
     },
   ].filter((p) => Boolean(p)) as { title: string; body: React.ReactNode }[];
@@ -128,12 +178,13 @@ function Paper({ item }: { item: PublishedResearch }) {
           </dl>
         </Reveal>
       </div>
+      {item.artworks && <Artworks {...item.artworks} />}
       {parts.map((part, i) => (
         <Reveal key={part.title} className="mt-14 grid gap-6 lg:grid-cols-12 lg:gap-8">
           <h5 className="font-mono text-meta text-tertiary lg:col-span-3">
             <span className="tabular-nums">{i + 1}</span> {part.title}
           </h5>
-          <div className="lg:col-span-9">{part.body}</div>
+          <div className="min-w-0 lg:col-span-9">{part.body}</div>
         </Reveal>
       ))}
     </article>

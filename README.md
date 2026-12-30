@@ -28,8 +28,8 @@ The content of this site is treated as data with provenance, not copy.
   when the data is synthetic. Code excerpts are verbatim and link to the file they came from.
 - The project drawings illustrate each project's documented pipeline. Each has a sentence saying what it
   shows, and none stands in for a screenshot or a measurement.
-- A skill never states a level. Where it was used is looked up in the stack lists of `projects.ts` and
-  `experience.ts`, and is left out when neither names it.
+- A skill never states a level. Where it was used is looked up in the stack lists of `projects.ts`,
+  `research.ts` and `experience.ts`, and is left out when none names it.
 - Before and after charts exist only where a repository records both measurements.
 
 If you fork this, replace the files in `src/data/`, where all content lives.
@@ -97,9 +97,10 @@ it, and Sentence Transformers that of Hugging Face, which maintains it.
 
 ## Research and academic projects
 
-`src/data/research.ts` holds the Bachelor Thesis Project. It stays off the page until both `title` and
-`summary` are filled in. Then a "Research & Academic Projects" part appears after the eight projects,
-with no other change needed.
+`src/data/research.ts` holds the Bachelor Thesis Project, shown as "Research & Academic Projects" after the
+eight projects. An entry stays off the page until both `title` and `summary` are filled in; every other
+field is optional. Its counts were read from the thesis repository, and the note above the entry says
+from which files.
 
 GSAP is used under its [standard no-charge license](https://gsap.com/standard-license).
 
@@ -136,7 +137,7 @@ aritra-portfolio/
 │   │   ├── profile.ts         # identity, contact, philosophy
 │   │   ├── experience.ts      # roles, dates, verification notes
 │   │   ├── projects.ts        # case studies, metrics, limitations
-│   │   ├── research.ts        # the thesis project, hidden until it has a title
+│   │   ├── research.ts        # the thesis project, and where its numbers come from
 │   │   ├── skills.ts          # technologies and their logos
 │   │   ├── capabilities.ts    # the four cards after the hero
 │   │   ├── expertise.ts       # capability groups, engineering approach
