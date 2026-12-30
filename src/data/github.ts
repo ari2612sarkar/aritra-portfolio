@@ -84,6 +84,13 @@ export const repoHighlights: RepoHighlight[] = [
     caseStudy: 'paypulse',
   },
   {
+    name: 'EEG-Psychoacoustic-Cluster-Decoder',
+    repo: 'https://github.com/ari2612sarkar/EEG-Psychoacoustic-Cluster-Decoder',
+    description: 'Decoding which of four sound clusters a listener hears from 14-channel EEG, with leak-free cross-validation.',
+    language: 'Python · TypeScript',
+    tests: 27,
+  },
+  {
     name: 'ManuVision',
     repo: 'https://github.com/ari2612sarkar/ManuVision',
     description: 'Palm-leaf manuscript research system: denoising, line segmentation, damage detection, transcription.',
@@ -107,7 +114,7 @@ export const repoHighlights: RepoHighlight[] = [
 /** Verifiable aggregate facts about the public GitHub account. */
 export const githubStats = [
   { label: 'Public repositories', value: '29' },
-  { label: 'Test functions in featured repos', value: '664' },
+  { label: 'Test functions in featured repos', value: '637' },
   { label: 'Primary languages', value: 'Python, TypeScript, SQL' },
-  { label: 'Featured case studies', value: '9' },
+  { label: 'Featured case studies', value: '8' },
 ] as const;
