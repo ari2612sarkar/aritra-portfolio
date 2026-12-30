@@ -171,7 +171,7 @@ vec3 clusters(vec4 s, vec3 r, float t, out float heat, out float lit) {
 
 /* A measured surface: a regular mesh carrying one travelling wave. */
 vec3 waves(vec4 s, vec3 r, float t, out float heat, out float lit) {
-  float gx = floor(s.x * 64.0) / 63.0 * 2.0 - 1.0, gz = floor(s.y * 40.0) / 39.0 * 2.0 - 1.0;
+  float gx = floor(s.x * 78.0) / 77.0 * 2.0 - 1.0, gz = floor(s.y * 49.0) / 48.0 * 2.0 - 1.0;
   float d = length(vec2(gx * 1.4, gz));
   float h = sin(d * 7.0 - t * 1.1) * exp(-d * 1.2) * 0.3;
   heat = smoothstep(0.06, 0.24, h);

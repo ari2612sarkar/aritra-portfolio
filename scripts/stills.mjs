@@ -32,11 +32,11 @@ for (const theme of ['dark', 'light']) {
     };
     // The same poses as the opening of field/mount.ts.
     const core = { form: 'core', level: 1, pitch: -0.35, yaw: 0.72 };
-    await draw('field', 1120, 700, 11000, (f) => (f.from = f.to = { ...core, x: f.aspect * 0.5, y: -0.02, scale: 0.8 }));
-    await draw('field-tall', 600, 1000, 5200, (f) => (f.from = f.to = { ...core, x: 0, y: 0.52, scale: 0.516 }));
+    await draw('field', 1120, 700, 16500, (f) => (f.from = f.to = { ...core, x: f.aspect * 0.5, y: -0.02, scale: 0.8 }));
+    await draw('field-tall', 600, 1000, 7800, (f) => (f.from = f.to = { ...core, x: 0, y: 0.52, scale: 0.516 }));
     const names = ['agents', 'backend', 'data', 'learning'];
     for (const [i, name] of names.entries()) {
-      await draw(name, 720, 520, 17000, (f) => {
+      await draw(name, 720, 520, 25500, (f) => {
         f.from = f.to = { form: 'disciplines', x: 0, y: 0, scale: 1, level: 1, pitch: 0, yaw: 0 };
         f.docks = names.map((_, n) => ({ x: 0, y: 0, scale: 0.92, level: n === i ? 1 : 0 }));
       });

@@ -6,7 +6,7 @@ import { lite, loop } from '@/field/loop';
 
 /** Pixels drawn per frame at most, about a full HD screen, however large the window is. */
 const PIXELS = 2.3e6;
-const COUNT = lite ? 5200 : 15000;
+const COUNT = lite ? 7800 : 22500;
 /** Share of the particles needed while only loose ones are showing. */
 const SPARSE = 0.34;
 

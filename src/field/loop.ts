@@ -10,15 +10,15 @@ const NATIVE = Math.min(window.devicePixelRatio || 1, 1.5);
 
 /** `scale` is resolution, `density` the share of particles. */
 const LEVELS = [
-  { scale: 0.6, density: 0.4 },
-  { scale: 0.72, density: 0.55 },
+  { scale: 0.6, density: 0.27 },
+  { scale: 0.72, density: 0.5 },
   { scale: 0.85, density: 0.75 },
   { scale: 1, density: 0.85 },
   { scale: 1, density: 1 },
 ];
 const TOP = lite ? 3 : LEVELS.length - 1;
-/** Drawing work at each level. Filling pixels and placing particles cost about the same. */
-const work = (level: number) => (LEVELS[level].scale ** 2 + LEVELS[level].density) / 2;
+/** Drawing work at each level. Placing the particles costs about half as much again as filling pixels. */
+const work = (level: number) => (LEVELS[level].scale ** 2 + LEVELS[level].density * 1.5) / 2.5;
 /** Drawing time a frame may take, out of 16.7 ms. The rest goes to the page itself. */
 const BUDGET = lite ? 9 : 6;
 
